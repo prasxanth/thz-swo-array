@@ -5,6 +5,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{graphicx}
 \usepackage[hidelinks]{hyperref}
 \usepackage{enumitem}
 \usepackage{parskip}
@@ -390,6 +391,18 @@ was never the switch's own speed; it is which trigger architecture
 delivers the start signal.} This single result is the foundation
 everything in Parts II and III builds on or stress-tests.
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_core_claim.pdf}
+\caption{The core claim. (a) V1: coherent gain at $N=16$ collapses
+toward 1 as independent switch jitter grows, closed-form (line) and
+time-domain simulation (points) agreeing closely. (b) V2: recovery
+fraction vs.\ array size -- independently triggered elements recover
+essentially 0\% of the ideal gain at every $N$, while a shared
+trigger recovers 95--99\%.}
+\label{fig:core-claim}
+\end{figure}
+
 \subsection{V6 (robustness check): the fix does not depend on an idealized, instantaneous switch}
 
 A natural objection to V1/V2 is that both assumed an idealized switch
@@ -497,6 +510,18 @@ range. This is now a concrete, closed-form hardware specification --
 not a number that has to be re-simulated for every new array size or
 scan requirement.
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_steering_and_precision.pdf}
+\caption{Building on the core claim. (a) V3: an 8-bit delay line
+plus the shared-trigger jitter floor stays within 0.2\% of the ideal
+$N=16$ gain across the full 0--60$^\circ$ steering range. (b) V7: the
+minimum delay-line precision (bits) needed to keep quantization
+subdominant to the shared-trigger floor, vs.\ array size, at four
+representative steering angles.}
+\label{fig:steering-precision}
+\end{figure}
+
 \subsection{V8: can real hardware actually hit the precision the whole architecture assumes?}
 \label{sec:v8}
 
@@ -530,6 +555,16 @@ modeled optical fan-out (this project) & 50 fs & 0.11$\times$ & below \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.62\textwidth]{figures/fig_hardware_reality_check.pdf}
+\caption{V8: cited PCB skew figures against V4's 442 fs crossover
+threshold (dashed line), log scale. Every ordinary electrical figure
+exceeds the threshold; only the project's modeled optical fan-out
+clears it.}
+\label{fig:hardware-reality-check}
+\end{figure}
 
 \textbf{Conclusion.} An ordinary \emph{electrical}, PCB-based
 trigger-distribution network, built to standard SerDes/DDR layout
@@ -666,6 +701,18 @@ answer, under every topology considered, to exactly the question
 that matters for a real design: given this splitter network's
 geometry and achievable skew, does this architecture work at all, and
 up to what array size?
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_fragility.pdf}
+\caption{How fragile the core claim is. (a) V4: at the modeled 50 fs
+base skew, net gain tracks the ideal $N$ line with no crossover,
+even on a log-log scale out to $N\approx 4096$. (b) V5: the same base
+skew gives completely different large-$N$ behavior depending on the
+splitter's assumed topology. (c) V9: under \texttt{linear\_n}, gain
+has a genuine interior maximum at the closed-form $N^{\ast}=8.5$.}
+\label{fig:fragility}
+\end{figure}
 
 % ============================================================
 \section{Discussion}
