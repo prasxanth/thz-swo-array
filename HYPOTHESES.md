@@ -15,10 +15,7 @@ resolved it.
 
 ## H3: phase-programmable per-row trigger delay lets the array steer its beam, and steering angle interacts with the jitter/coherence budget established in H1/H2
 
-**Status: BACKLOG (not yet investigated).** Requires adding element
-geometry (positions) and a far-field array-factor model with
-direction-dependent path-length phase, on top of V1/V2's timing-only
-model -- see `EXPERIMENT_BACKLOG.md`.
+**Status: RESOLVED (confirmed).** See `VALIDATED_KNOWLEDGE.md` V3.
 
 ## H4: there is a crossover array size beyond which adding more elements, at a fixed per-architecture jitter budget, stops improving (or starts hurting) total coherent output
 

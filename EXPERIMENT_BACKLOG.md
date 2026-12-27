@@ -7,12 +7,8 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
    frequencies.** DONE -- see `VALIDATED_KNOWLEDGE.md` V1.
 2. **H2: single-shared-trigger vs. independently-triggered
    architecture comparison.** DONE -- see `VALIDATED_KNOWLEDGE.md` V2.
-3. **H3: beam steering via per-row programmable trigger delay.** Add
-   element positions/geometry and a far-field array-factor model with
-   direction-dependent path-length phase; combine with V1/V2's timing
-   jitter model to see how steering angle and jitter budget interact
-   (does steering to a larger angle effectively add a jitter-like
-   decorrelation from imperfect delay-line quantization?).
+3. **H3: beam steering via per-row programmable trigger delay.** DONE
+   -- see `VALIDATED_KNOWLEDGE.md` V3.
 4. **H4: crossover array size under the shared-trigger skew-scaling
    model.** Extend V2's N sweep well beyond 64 (e.g. to 256, 1024)
    under the stated sqrt(log2 N) shared-skew growth assumption, to
@@ -32,3 +28,10 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
    check, V4 there). Rerun V1/V2 with a nonzero, representative edge
    time to see whether the jitter/coherence conclusions are sensitive
    to switch rise time, independent of trigger jitter.
+7. **Delay-line bit-depth threshold as a function of array size and
+   max steering angle.** V3 found 8 bits already negligible relative
+   to H2's shared-trigger jitter floor at N=16, up to 60 deg, and 4-6
+   bits clearly insufficient. Map the actual bit-depth threshold
+   (where quantization sigma crosses the shared-jitter sigma) as a
+   function of N and max steering angle, rather than the single (N=16,
+   60 deg) operating point checked here.

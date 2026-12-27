@@ -151,3 +151,93 @@ add its own, currently unmodeled, timing-error budget on top of the
 pure fan-out skew modeled here. (4) Inherits V1's caveats on jitter
 being i.i.d. Gaussian and on no amplitude/geometric effects being
 modeled.
+
+## V3: finite delay-line bit depth turns beam steering into an extra,
+angle-dependent source of decoherence, but a representative 8-bit
+delay line already makes that effect negligible next to H2's
+shared-trigger jitter floor
+
+**Setup.** Added element geometry (a linear array, lambda0/2 spacing
+at f0 = 0.3 THz, avoiding grating lobes at any steering angle) and a
+far-field array-factor model (`src/thzswo/beam_steering.py`) on top of
+V1/V2's timing-only model. Steering to angle theta needs element n to
+fire with delay tau_n(theta) = n*d*sin(theta)/c; a real delay line
+generating that command has finite resolution, modeled as an n_bits
+uniform quantizer spanning [0, tau_max(theta)] -- so the quantization
+step (LSB) grows with both the steering angle and the array's physical
+size, exactly the mechanism H3 asked about. Two independent routes to
+the steered-direction coherent gain are cross-checked
+(`tests/test_beam_steering.py`): (1) `predicted_gain_from_quantization`
+-- treat the LSB's uniform rounding error as a phase-error std and
+reuse V1's validated closed-form Ruze gain formula; (2)
+`direct_quantized_gain` -- build the actual quantized per-element
+phasors and sum them directly, with no reuse of the closed-form.
+Swept steering angle (0-60 deg) at a fixed, representative array size
+(N=16) and delay-line depth (8 bits), and separately swept bit depth
+(4-12) at a fixed 45 deg steering angle, both against H2's own
+shared-trigger jitter floor at N=16 (sigma = 0.189 rad, from
+`shared_trigger_skew_std_s`). `src/thzswo/h3_beam_steering_experiment.py`.
+
+**Result** (N=16, f0=0.3 THz, spacing=lambda0/2):
+
+Steering-angle sweep (8-bit delay line; "ideal" = perfect, unquantized
+steering gain of N=16):
+
+| angle (deg) | max delay (ps) | LSB (fs) | sigma_quant (rad) | quant-only gain | +shared-jitter gain |
+|---|---|---|---|---|---|
+| 0 | 0.000 | 0.00 | 0.000 | 16.000 | 15.476 |
+| 5 | 2.179 | 8.5 | 0.005 | 16.000 | 15.476 |
+| 15 | 6.470 | 25.4 | 0.014 | 15.997 | 15.474 |
+| 30 | 12.50 | 49.0 | 0.027 | 15.989 | 15.466 |
+| 45 | 17.68 | 69.3 | 0.038 | 15.979 | 15.456 |
+| 60 | 21.65 | 84.9 | 0.046 | 15.968 | 15.446 |
+
+Bit-depth sweep (steer = 45 deg, shared-trigger sigma = 0.189 rad held
+fixed):
+
+| bits | LSB (fs) | sigma_quant (rad) | combined gain |
+|---|---|---|---|
+| 4 | 1179 | 0.641 | 10.595 |
+| 6 | 281 | 0.153 | 15.143 |
+| 8 | 69 | 0.038 | 15.456 |
+| 10 | 17 | 0.009 | 15.475 |
+| 12 | 4 | 0.002 | 15.476 |
+
+The direct (deterministic array-factor) route agrees with the
+closed-form prediction to within the expected quantization-fringe
+scatter (within 25% averaged over nearby angles, per the cross-check
+test; both routes show the same qualitative trend).
+
+**Conclusion.** H3 is CONFIRMED on both halves: (a) per-element
+programmable trigger delay does steer the beam -- perfect (unquantized)
+delays give the full ideal gain of N in the commanded direction at
+every angle tested, confirming the basic steering mechanism; (b)
+steering angle DOES interact with the jitter/coherence budget, through
+delay-line quantization, exactly as H3 asked -- but at a representative
+8-bit delay line, that interaction is small (16.000 to 15.968 across
+the full 0-60 deg sweep, a 0.2% loss) and already negligible next to
+H2's own shared-trigger jitter floor (15.476 at zero steering). The
+bit-depth sweep shows why: quantization only becomes the dominant
+decoherence source, outweighing the jitter floor, below about 6 bits
+(sigma_quant exceeds sigma_shared at 4 bits, giving a visible 10.595
+vs. 15.143+ drop); 8 bits and above make quantization essentially free.
+So for this operating point, the practical design implication is that
+beam steering does not meaningfully worsen the array's existing
+coherence budget once the delay line clears a modest (~8-bit)
+resolution floor -- the dominant decoherence source stays H2's
+trigger-distribution jitter, not steering.
+
+**Caveats.** (1) True-time-delay steering is assumed (not phase-only),
+appropriate for this project's short, wideband SWO bursts; a
+phase-only shifter would behave differently across the pulse's own
+bandwidth and was not modeled. (2) The quantization error is treated
+as if it behaves like a random phase error (the standard DSP
+approximation for a quantizer whose input isn't an exact multiple of
+the LSB); it is actually deterministic per angle, which is why the
+direct/closed-form cross-check needed to average over nearby angles
+rather than compare single values directly. (3) The delay line's bit
+depth (8, swept 4-12) and shared-trigger jitter floor (reused from H2)
+are both representative, not measured or tied to a specific fabricated
+delay-line design. (4) Only a linear array geometry was modeled (no
+2-D/planar array, no mutual coupling between elements, no element
+pattern -- only ideal isotropic-radiator array-factor combining).

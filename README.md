@@ -66,6 +66,17 @@ bottleneck is architectural (how the trigger reaches each element),
 not a fundamental limit of the switch technology itself. See
 `VALIDATED_KNOWLEDGE.md` V2.
 
+**V3 (confirmed):** does phase-programmable per-row trigger delay let
+the array steer its beam, and does steering angle interact with the
+jitter/coherence budget from V1/V2? Yes to both: perfect delays steer
+the beam to the full ideal gain at every angle tested, and a real
+delay line's finite bit depth does add angle-dependent decoherence --
+but at a representative 8-bit delay line that effect is small (16.000
+to 15.968 across a 0-60 deg sweep) and already negligible next to
+V2's own shared-trigger jitter floor (15.476). Below about 6 bits,
+quantization becomes the dominant decoherence source instead. See
+`VALIDATED_KNOWLEDGE.md` V3.
+
 ## Project layout
 
 - `src/thzswo/swo_element.py` -- single gated-resonator radiating
@@ -77,9 +88,14 @@ not a fundamental limit of the switch technology itself. See
   against each other.
 - `src/thzswo/jitter_budget_experiment.py` -- V1/V2's experiment
   script.
-- `tests/` -- regression tests for both physics modules, including
+- `src/thzswo/beam_steering.py` -- element geometry, array-factor
+  beam steering, and delay-line quantization -> phase-error modeling.
+- `src/thzswo/h3_beam_steering_experiment.py` -- V3's experiment
+  script.
+- `tests/` -- regression tests for all physics modules, including
   the independent Monte Carlo phasor-sum cross-check of the
-  closed-form formula.
+  closed-form formula and the direct/closed-form quantization
+  cross-check.
 - Research-state files: `RESEARCH_OBJECTIVE.md`, `HYPOTHESES.md`,
   `VALIDATED_KNOWLEDGE.md`, `FAILED_EXPERIMENTS.md`,
   `METHODOLOGY.md`, `EXPERIMENT_BACKLOG.md`, `CHANGELOG.md`.
@@ -90,7 +106,9 @@ not a fundamental limit of the switch technology itself. See
 cd thz-swo-array
 /usr/bin/python3 tests/test_swo_element.py
 /usr/bin/python3 tests/test_array_coherence.py
+/usr/bin/python3 tests/test_beam_steering.py
 PYTHONPATH=src /usr/bin/python3 -m thzswo.jitter_budget_experiment
+PYTHONPATH=src /usr/bin/python3 -m thzswo.h3_beam_steering_experiment
 ```
 
 No external dependencies beyond `numpy`.

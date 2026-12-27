@@ -25,3 +25,20 @@
   jitter.
 - H1, H2 resolved. H3 (beam steering) and H4 (crossover array size)
   added to `EXPERIMENT_BACKLOG.md`, not yet investigated.
+
+## 2026-12-26 (continued)
+
+- Built `src/thzswo/beam_steering.py` (linear-array geometry,
+  true-time-delay beam steering via array factor, delay-line
+  quantization -> phase-error modeling), validated in
+  `tests/test_beam_steering.py` (13 tests, including a direct vs.
+  closed-form cross-check averaged over nearby steering angles).
+- V3: confirmed per-element programmable delay steers the beam to the
+  full ideal gain with perfect delays, and that delay-line
+  quantization does add angle-dependent decoherence as H3 asked --
+  but at a representative 8-bit delay line that effect is small and
+  already dominated by H2's own shared-trigger jitter floor; below
+  ~6 bits quantization becomes the dominant decoherence source
+  instead.
+- H3 resolved. Added item 7 (bit-depth-threshold mapping vs. N and
+  max steering angle) to `EXPERIMENT_BACKLOG.md`.
