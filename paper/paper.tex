@@ -1,0 +1,778 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{parskip}
+
+\title{\textbf{The Starting-Gun Problem:\\
+Why a Shared Trigger, Not a Faster Switch,\\
+Makes Switched-Oscillator THz Arrays Coherent}}
+
+\author{Prashanth Kumar\\ \small{Independent research}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Imagine a hundred sprinters who should all leave the blocks at the
+exact same instant, but each one is listening for their own,
+separately-fired starting gun. Even if every gun fires within a few
+milliseconds of the others, the race is ruined -- not because any
+sprinter is slow, but because they never left together. This paper
+asks exactly that question about a terahertz (THz) radio array:
+physicist Carl E. Baum's planar switched-oscillator (SWO) elements
+already radiate tens of watts each, and arrays of them exist, but
+Baum himself identified the problem that stops those arrays from
+combining their power coherently -- inter-element switch timing
+jitter -- without solving it. At a 0.3 THz carrier, one full
+oscillation cycle lasts only 3.33 picoseconds, so the ``jitter
+budget'' that would be trivial for an ordinary radio is already
+enough to fully scramble a THz array's combined output. Using a
+from-scratch numerical simulation (no electromagnetic field solver,
+no fabricated hardware), we show across nine checks that the actual
+bottleneck is not the switch's own speed but how the trigger reaches
+each element: independently triggered elements recover essentially
+none (0\%) of their ideal coherent gain at a representative switch
+jitter, while distributing a \emph{single shared trigger pulse} over
+a splitter network recovers 95--99\% of it, across every array size
+tested, because the only timing error that survives is a splitter
+network's own small residual path-length skew, not each switch's
+own independent uncertainty. We then build directly on that fixed
+foundation -- showing the same architecture also lets the array
+steer its beam, and deriving a closed-form delay-line precision
+budget for doing so -- before deliberately stress-testing the core
+claim's three weakest assumptions: how large the array can grow
+before this fix itself breaks down, how sensitive the headline
+recovery numbers are to an unverified assumption about the
+splitter network's internal geometry, and whether a real,
+ordinary piece of hardware could plausibly miss the required
+precision by an order of magnitude (it can, for an electrical
+printed-circuit design; it need not, for an optical one). None of
+these checks reversed the core finding; several sharpened exactly
+where and why it could fail. The practical message for anyone
+trying to build a coherent THz array, radar, or burst-communication
+link on top of Baum's SWO elements is specific and actionable: stop
+asking how to build a faster, lower-jitter switch, and start asking
+how precisely the trigger reaches each element.
+\end{abstract}
+
+\tableofcontents
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+
+\subsection{The THz flashlight, and its missing piece}
+
+Carl E. Baum, an electromagnetics researcher, spent part of his
+career developing a specific kind of radiating structure: a planar
+switched oscillator (SWO), in which a fast switch dumps stored
+energy into a resonant circuit connected to a dipole, zig-zag, or
+meander antenna element. A single such element can radiate tens of
+watts at around 100 V (SSN 532, 539) -- already a useful, compact THz
+source. Arrays of these elements exist (SSN 542), empirical design
+rules connect their resonant frequency and quality factor to the
+switch and substrate geometry (THZM 5--6), and Baum identified three
+atmospheric transmission windows (0.205, 0.30, and 0.405 THz, THZM 2)
+where such a source's output could actually propagate usefully
+through air -- the basis for what his own notes call a ``THz
+flashlight'': a burst source for 6G-style short-range links and THz
+radar/imaging.
+
+But a flashlight with one bulb is not the same as a flashlight with
+a hundred bulbs that add their light together. Combining many SWO
+elements' output \emph{coherently} -- so that the array's total
+radiated power scales as the square of the element count, not just
+linearly -- requires every element to fire in step with the others
+to within a small fraction of one radio-frequency cycle. Baum
+identified exactly this as the limiting factor for array operation,
+and even developed a correlation-based technique to \emph{measure}
+the resulting jitter spread between elements (SwN 34, SSN 540). What
+his notes do not do is solve the architectural problem of reducing
+that jitter in the first place. That gap is this paper's starting
+point.
+
+\subsection{The central question: is the switch the bottleneck, or the wiring?}
+
+The obvious-sounding fix is to build a faster, more precise switch
+for every element. This paper asks a different, more specific
+question, prompted by the starting-gun image in the abstract: what if
+the problem is not how fast any individual switch can fire, but
+\emph{how each element learns when to fire at all}? If every element
+carries its own independent trigger path -- its own switch, its own
+timing uncertainty -- then no matter how fast any one switch is, the
+elements are like sprinters each listening for their own gun: close
+in absolute time, but never actually synchronized to each other.
+The alternative is to fire a \emph{single} trigger pulse and
+distribute it to every element over a shared network, so that what
+limits synchronization is no longer each switch's own independent
+jitter, but only the small, physical path-length differences in how
+that one pulse reaches each element -- the same signal, arriving a
+few dozen femtoseconds apart because the wires are not quite equal
+length, rather than a hundred different signals each arriving
+whenever its own clock says so.
+
+This is the project's central, falsifiable claim: \textbf{distributing
+one shared trigger, rather than triggering each element
+independently, moves the bottleneck from the switch's own timing
+precision to the trigger-distribution network's physical
+path-matching precision} -- and that trade is a large net win, because
+matching physical path lengths to a splitter network is a far more
+tractable engineering problem than making every independent switch
+agree with every other switch to femtosecond precision.
+
+\subsection{What this paper is, and what it is not}
+
+Everything below comes from a from-scratch Python simulation: each
+SWO element is modeled as a gated, decaying-sinusoid burst (the
+identical single-element mechanism already validated in the sibling
+\texttt{tva-antenna} project), combined into an array via standard
+array-factor summation with injected per-element timing error. There
+is no electromagnetic field solver and nothing has been built or
+measured in hardware; Section~\ref{sec:discussion} returns explicitly
+to what that scope does and does not let us claim. One check (V8,
+Section~\ref{sec:v8}) departs from pure simulation: it is a
+literature-grounded engineering estimate, using cited printed-circuit
+and photonic design figures rather than a new physics model, and is
+flagged as such throughout.
+
+Every numerical result below is backed by openly available code and
+an 89-test automated regression suite, at
+\url{https://github.com/prasxanth/thz-swo-array}.
+
+\subsection{Roadmap: one throughline, not nine disconnected checks}
+
+The nine checks in this project (labeled V1--V9 in the order they
+were actually run, and in the project's own research log) are
+presented here in a different order, organized around one throughline
+-- \emph{is the switch the bottleneck, or the wiring?} -- rather than
+in discovery order:
+
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Part I, the core claim} (Section~\ref{sec:part1}):
+does switch jitter really wreck coherent combining (V1), does a
+shared trigger really fix it (V2), and does that fix survive a
+realistic, non-instantaneous switch (V6)?
+\item \textbf{Part II, what you can build on it} (Section~\ref{sec:part2}):
+once the array is coherent, can it also steer its beam (V3), what
+delay-line precision does steering demand as the array grows (V7),
+and can real, ordinary hardware actually deliver the precision the
+whole architecture depends on (V8)?
+\item \textbf{Part III, how fragile is the core claim} (Section~\ref{sec:part3}):
+is there a point where adding more elements stops helping (V4), how
+much does the headline recovery number depend on an unverified
+assumption about the splitter network's internal geometry (V5), and
+what does each alternative assumption's own breakdown point look like
+in closed form (V9)?
+\end{itemize}
+
+Every one of these nine checks was designed, where possible,
+specifically to try to overturn an earlier one. None reversed the
+core claim; several sharpened exactly where and why it could.
+
+% ============================================================
+\section{Background: why femtoseconds matter at 0.3 THz}
+% ============================================================
+
+\subsection{Coherent combining, in one picture}
+
+Stack $N$ identical radio sources and fire them all in perfect
+synchrony, and their combined radiated power is $N$ times larger
+than the incoherent sum of $N$ independent, unsynchronized sources
+of the same individual power -- this is the textbook
+\emph{coherent array gain}, and it is the entire reason to build an
+array instead of one bigger element. Any per-element timing error
+$\delta t$ at carrier frequency $f_0$ is, to the carrier, a phase
+error $\phi = 2\pi f_0\,\delta t$ (modulo $2\pi$). If each element's
+phase error is an independent random draw with standard deviation
+$\sigma_\phi$, the expected coherent gain (relative to incoherent
+summing, so it runs from $N$ at zero error down to $1$ as error
+grows) follows the standard random-phase-error result
+\begin{equation}
+\mathrm{gain}(N,\sigma_\phi) = 1 + (N-1)\,e^{-\sigma_\phi^2}.
+\label{eq:ruze}
+\end{equation}
+This is the one formula nearly every result in this paper reduces to
+in one form or another -- validated here, independently, against a
+from-scratch Monte Carlo phasor sum and a full time-domain simulation
+of actual gated bursts (V1, Section~\ref{sec:v1}), not simply assumed.
+
+The reason this matters so much more at THz frequencies than at
+ordinary radio frequencies is purely arithmetic: at $f_0 = 0.3$ THz,
+one full carrier period is only $1/f_0 = 3.33$ picoseconds. A timing
+error of a few hundred femtoseconds -- utterly negligible for an AM
+radio station or even a cellular base station -- is already a large
+fraction of a full cycle here, and Eq.~\ref{eq:ruze} says that is
+already enough to collapse $\sigma_\phi$ toward values where the
+exponential term vanishes and gain falls to $1$: the array behaves
+as if it were not an array at all.
+
+\subsection{The starting-gun analogy, made precise}
+
+Picture two ways of starting $N$ sprinters at once. In the first,
+every sprinter has their own starting gun and their own ears: each
+one reacts to their own signal, with their own small reaction-time
+uncertainty, and those uncertainties are all independent of each
+other -- the \textbf{independent-trigger} architecture. In the
+second, one gun fires once, and the sound of that single shot
+travels to each sprinter over the same physical air, arriving at
+each one with only a tiny, geometry-driven timing difference set by
+how far each sprinter happens to be standing from the gun -- the
+\textbf{shared-trigger} architecture. In both cases, the sprinters'
+own reflexes might be identical. What differs is only how the
+starting signal \emph{reaches} them: as $N$ separate, independently
+uncertain signals, or as one signal whose arrival-time spread across
+the group is set by a single, shared, and far smaller geometric
+effect.
+
+Translated into the array: the independent-trigger architecture
+gives each element its own switch and its own trigger timing path,
+with independent jitter $\sigma_{\mathrm{indep}}$ set by that
+switch's own electronics. The shared-trigger architecture distributes
+one trigger pulse to every element over a splitter/fan-out network
+(for example, a binary tree of power dividers or an optical splitter
+feeding photoconductive switches), so that each element's timing
+error is only the small residual path-length skew left over after
+the network delivers a nominally-identical copy of the same pulse to
+every element. Section~\ref{sec:part1} quantifies exactly how large a
+difference that distinction makes.
+
+% ============================================================
+\section{Methods}
+\label{sec:methods}
+% ============================================================
+
+All results below come from a from-scratch Python simulation built
+around a small set of reusable modules: \texttt{swo\_element.py}
+(a single gated, decaying-sinusoid radiating element, reusing the
+sibling \texttt{tva-antenna} project's validated single-element
+physics), \texttt{array\_coherence.py} (Eq.~\ref{eq:ruze}'s closed
+form, cross-validated against a full time-domain array simulation),
+\texttt{beam\_steering.py} (element geometry, array-factor steering,
+and delay-line quantization), \texttt{crossover\_analysis.py} and
+\texttt{skew\_law\_crossover\_conditions.py} (closed-form large-$N$
+behavior under several trigger-skew scaling assumptions),
+\texttt{bit\_depth\_threshold.py} (the delay-line precision budget
+needed for steering), and \texttt{splitter\_skew\_literature\_estimate.py}
+(the one module, described in Section~\ref{sec:v8}, that compares
+against cited hardware reference figures rather than running a new
+simulation). Nine experiment scripts, one per numbered finding,
+build on these modules; a 89-test automated regression suite confirms
+every module behaves as documented. All code is publicly available
+at \url{https://github.com/prasxanth/thz-swo-array}, so every number
+below can be regenerated directly from source.
+
+This is a reduced-order, array-factor-level model: it captures
+inter-element timing and phase, not full electromagnetic field
+effects (mutual coupling, element pattern, near-field interactions),
+and models no physical switch, splitter, or antenna. That scope
+limitation, and what it does and does not let us claim, is discussed
+explicitly in Section~\ref{sec:discussion}.
+
+% ============================================================
+\section{Results, Part I: The Core Claim}
+\label{sec:part1}
+% ============================================================
+
+\subsection{V1: switch jitter really does wreck coherent combining, and at 0.3 THz it takes almost none}
+\label{sec:v1}
+
+\textbf{Setup.} Built and cross-validated two independent routes to
+an $N$-element array's coherent gain under per-element timing jitter:
+(1) Eq.~\ref{eq:ruze}'s closed form, itself checked against a
+from-scratch 400{,}000-trial Monte Carlo phasor sum (agreement within
+2\%); (2) a full time-domain simulation of actual gated SWO bursts,
+each with its own random start-time jitter, summed on a shared time
+grid. At a representative operating point ($f_0 = 0.3$ THz, $Q=15$,
+$N=16$), swept independent jitter magnitude from 0 up to 1.2 full
+carrier periods.
+
+\textbf{Result.} Table~\ref{tab:v1} reports both routes (period =
+3.333 ps).
+
+\begin{table}[h]
+\centering
+\caption{V1: coherent gain vs.\ independent switch jitter, $N=16$.}
+\label{tab:v1}
+\begin{tabular}{lcccc}
+\toprule
+jitter (ps) & frac.\ of period & $\sigma_\phi$ (rad) & closed-form gain & simulated gain \\
+\midrule
+0.00 & 0.000 & 0.000 & 16.000 & 16.000 \\
+0.05 & 0.015 & 0.094 & 15.867 & 14.818 \\
+0.15 & 0.045 & 0.283 & 14.848 & 12.250 \\
+0.50 & 0.150 & 0.943 & 7.171  & 5.811  \\
+1.00 & 0.300 & 1.885 & 1.430  & 1.639  \\
+2.00 & 0.600 & 3.770 & 1.000  & 0.985  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Conclusion.} Gain falls from the ideal $N=16$ toward fully
+incoherent ($\approx 1$) exactly as Eq.~\ref{eq:ruze} predicts, and
+the fall is brutally fast in absolute terms: gain is already cut in
+half by only 0.5 ps of jitter (15\% of one period), and the array is
+essentially fully decorrelated by 2 ps (60\% of one period). This
+confirms, quantitatively, exactly what Baum's own notes flagged as a
+concern -- a jitter budget that would be trivial at ordinary radio
+frequencies (a few picoseconds is nothing for most discrete
+switches) is already catastrophic here, purely because the carrier
+period itself is only 3.33 ps. The time-domain simulation shows
+consistently \emph{more} decoherence than the closed form in the
+moderate-jitter range (12.25 vs.\ 14.85 at 0.15 ps) -- a genuine,
+reported discrepancy, not a bug: a real gated burst has finite
+bandwidth, and different frequency components pick up slightly
+different phase error from the same timing offset, an effect the
+single-frequency closed form cannot capture. The closed form is
+therefore a mildly \emph{optimistic} approximation, worth knowing
+before using it alone to set a jitter budget.
+
+\subsection{V2: a single shared trigger recovers 95--99\% of the coherent gain that independent triggering loses almost entirely}
+\label{sec:v2}
+
+\textbf{Setup.} Compared the two starting-gun architectures from
+Section~2.2 directly, at array sizes $N \in \{1,2,4,8,16,32,64\}$: (a)
+\emph{independent}, each element with its own 2 ps switch jitter --
+chosen from V1 as a value already fully decorrelating at $N=16$, a
+deliberately pessimistic but realistic value; (b) \emph{shared}, one
+trigger pulse distributed over a splitter network, with residual
+skew modeled as growing with the number of splitter stages,
+$\sigma_{\mathrm{time}}(N) = 50\,\mathrm{fs}\cdot\sqrt{\log_2 N}$
+(a representative, not measured, scaling assumption -- directly
+interrogated in Part III below).
+
+\textbf{Result.} Table~\ref{tab:v2} reports coherent gain and
+\emph{recovery fraction} -- the share of the available
+gain-over-incoherent-summing actually realized, $(\mathrm{gain}-1)/(N-1)$
+-- for both architectures.
+
+\begin{table}[h]
+\centering
+\caption{V2: independent vs.\ shared-trigger architecture.}
+\label{tab:v2}
+\begin{tabular}{lccccc}
+\toprule
+$N$ & ideal gain & independent gain & shared gain & independent recovery & shared recovery \\
+\midrule
+2  & 2.0  & 1.000 & 1.991  & 0.0\% & 99.1\% \\
+4  & 4.0  & 1.000 & 3.947  & 0.0\% & 98.2\% \\
+8  & 8.0  & 1.000 & 7.816  & 0.0\% & 97.4\% \\
+16 & 16.0 & 1.000 & 15.476 & 0.0\% & 96.5\% \\
+32 & 32.0 & 1.000 & 30.653 & 0.0\% & 95.7\% \\
+64 & 64.0 & 1.000 & 60.730 & 0.0\% & 94.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A time-domain spot-check at $N=16$ and $N=64$ confirms the
+qualitative result survives the full gated-burst model (simulated
+shared gain 13.24 and 49.77 respectively, versus 15.48 and 60.73
+closed-form -- the same systematic extra decoherence V1 flagged, not
+a reversal).
+
+\textbf{Conclusion.} This is the project's central result. At exactly
+the same per-element switch technology, independently triggered
+elements recover \emph{0\% of the available gain at every array size
+tested} -- the array behaves as $N$ unrelated sources, full stop. The
+shared-trigger architecture, with no change to the switch itself,
+recovers 94.8--99.1\% of the ideal gain across the same range, because
+the only timing error that survives is the splitter network's own
+residual skew (tens to a few hundred femtoseconds, even at $N=64$),
+not each switch's own independent uncertainty. \textbf{The bottleneck
+was never the switch's own speed; it is which trigger architecture
+delivers the start signal.} This single result is the foundation
+everything in Parts II and III builds on or stress-tests.
+
+\subsection{V6 (robustness check): the fix does not depend on an idealized, instantaneous switch}
+
+A natural objection to V1/V2 is that both assumed an idealized switch
+that closes instantly, like a light switch with no in-between state.
+Real switches close more gradually, like a dimmer. Re-running V1's
+jitter sweep and V2's architecture comparison with a realistic,
+finite switch-closing edge (a raised-cosine taper, swept from an
+instant cutoff to a taper spanning the entire gate) leaves both
+conclusions intact: a zero-jitter control confirms this
+\emph{structurally} -- every element still gives exactly the ideal
+gain of 16.0000 regardless of edge speed, because a finite edge
+reshapes each element's own envelope, not the relative phase between
+elements, and relative phase is the only thing decoherence depends
+on. Numerically, gain varies only $\sim$3\% across the full edge-time
+range at a representative jitter value, and V2's shared-vs-independent
+comparison stays within 1\% of its ideal-edge numbers at a
+realistically slow switch (13.22 vs.\ 13.24 for shared at $N=16$;
+49.91 vs.\ 49.77 at $N=64$). \textbf{The core claim does not depend on
+having access to an unrealistically fast switch} -- it depends only
+on which architecture delivers the trigger, exactly the distinction
+this paper is about.
+
+% ============================================================
+\section{Results, Part II: What You Can Build On It}
+\label{sec:part2}
+% ============================================================
+
+Once the shared-trigger architecture fixes the coherence problem,
+the natural next question is what that buys you. This part shows the
+array can also steer its beam using the same trigger-delay
+mechanism (V3), works out exactly how much delay-line precision that
+steering demands as a function of array size and angle (V7), and
+checks whether real, ordinary hardware can plausibly deliver the
+precision the whole architecture depends on (V8).
+
+\subsection{V3: the same trigger-delay mechanism also steers the beam}
+
+\textbf{Setup.} Giving element $n$ a commanded trigger delay
+$\tau_n(\theta) = n\,d\sin\theta/c$ (true-time-delay steering, where
+$d$ is element spacing) steers the array's peak gain to angle
+$\theta$. A real delay line generating that command has finite
+resolution -- an $n$-bit uniform quantizer -- so the rounding error
+(LSB) turns into exactly the same kind of carrier phase error V1
+studied, but now angle-dependent. Swept steering angle (0--60$^\circ$)
+at $N=16$, 8-bit delay lines, and separately swept bit depth (4--12)
+at a fixed 45$^\circ$, against V2's own shared-trigger jitter floor
+at $N=16$ ($\sigma = 0.189$ rad).
+
+\textbf{Result.} Perfect (unquantized) delays give the full ideal
+gain of 16 at every angle tested -- steering works. With a realistic
+8-bit delay line, gain falls only from 16.000 to 15.968 across the
+full 0--60$^\circ$ sweep (a 0.2\% loss), already negligible next to
+V2's 15.476 jitter floor. Below about 6 bits, quantization instead
+becomes the \emph{dominant} decoherence source: 4 bits drops gain to
+10.595, well below the jitter-floor-only value of 15.143+.
+
+\textbf{Conclusion.} Beam steering is a direct, essentially free
+extension of the shared-trigger mechanism, provided the delay line
+clears a modest ($\sim$8-bit) resolution floor -- it does not
+reintroduce the decoherence problem V1/V2 just solved, as long as
+that floor is met. Exactly how that floor scales with array size and
+steering angle is V7's question.
+
+\subsection{V7: the delay-line precision budget, in closed form}
+
+\textbf{Setup.} V3 checked one operating point (N=16, 60$^\circ$).
+Generalizing: setting the quantization phase-error std equal to V2's
+shared-trigger phase-error std and solving for bit depth gives a
+closed form,
+\[
+n_{\mathrm{bits}}^{\mathrm{threshold}}(N,\theta) =
+\log_2\!\left(1 + \frac{(N-1)\,d\sin\theta/c}
+{50\,\mathrm{fs}\cdot\sqrt{12\log_2 N}}\right),
+\]
+confirmed against an independent direct search over the actual
+quantizer at 63 (array size, angle) combinations spanning $N=2$ to
+1024 and 5$^\circ$ to 89$^\circ$.
+
+\textbf{Result.} The two independent routes agree exactly at all 63
+points, including reproducing V3's own spot-check exactly (6 bits at
+$N=16$, 60$^\circ$). Table~\ref{tab:v7} shows representative values.
+
+\begin{table}[h]
+\centering
+\caption{V7: minimum delay-line bits to keep quantization subdominant to the shared-trigger floor.}
+\label{tab:v7}
+\begin{tabular}{lcccc}
+\toprule
+$N$ & 5$^\circ$ & 30$^\circ$ & 60$^\circ$ & 89$^\circ$ \\
+\midrule
+16   & 3 & 6  & 6  & 7  \\
+64   & 5 & 7  & 8  & 8  \\
+256  & 7 & 9  & 10 & 10 \\
+1024 & 9 & 11 & 12 & 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Conclusion.} The precision budget grows by roughly one bit
+per doubling of array size and by 2--4 bits across the full steering
+range at fixed $N$. V3's originally-checked 8-bit design is
+sufficient only up to roughly $N=64$--128 at large steering angles;
+larger or wider-scanning designs need delay lines in the 10--13-bit
+range. This is now a concrete, closed-form hardware specification --
+not a number that has to be re-simulated for every new array size or
+scan requirement.
+
+\subsection{V8: can real hardware actually hit the precision the whole architecture assumes?}
+\label{sec:v8}
+
+\textbf{Setup.} Every result so far depends on the shared-trigger
+splitter network achieving a residual skew around 50 fs per stage.
+That figure was always flagged as representative of an
+equal-length-by-design \emph{optical/photonic} splitter, not measured.
+This check departs from simulation: it compares that assumption
+against cited printed-circuit (PCB) signal-integrity reference
+figures, converted to an equivalent single-stage skew via
+path-length/propagation-velocity, the same conversion V3/V7 use for
+the array's own geometry.
+
+\textbf{Result.} Table~\ref{tab:v8} compares three ordinary PCB
+design figures against the 442 fs threshold above which V4
+(Section~\ref{sec:v4}) shows a crossover array size would appear
+under V2's own skew-scaling law.
+
+\begin{table}[h]
+\centering
+\caption{V8: cited PCB skew figures vs.\ V4's 442 fs threshold.}
+\label{tab:v8}
+\begin{tabular}{lccc}
+\toprule
+figure & skew & $\times$ threshold & verdict \\
+\midrule
+SerDes 5-mil differential-pair rule & 907 fs & 2.05$\times$  & exceeds \\
+DDR3 DQS-to-clock skew budget       & 5.0 ps & 11.3$\times$  & exceeds \\
+10 Gbps degradation point (1.5 mm FR4) & 10.7 ps & 24.3$\times$ & exceeds \\
+modeled optical fan-out (this project) & 50 fs & 0.11$\times$ & below \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Conclusion.} An ordinary \emph{electrical}, PCB-based
+trigger-distribution network, built to standard SerDes/DDR layout
+practice rather than anything exotic, plausibly exceeds the
+precision this architecture's headline numbers assume by one to
+over one and a half orders of magnitude. The project's own modeled
+value is the only one that clears the bar, and it is specifically
+representative of an \emph{optical/photonic} splitter with
+equal-length-by-design waveguide paths. \textbf{The practical design
+takeaway is concrete}: this architecture's core claim is not a
+generic property of ``use a shared trigger, any way you like'' -- it
+is a property of a shared trigger distributed with near-optical
+precision. An ordinary electrical fan-out network, on standard design
+rules, would need to do substantially better than typical PCB practice
+to deliver what Part I's headline numbers assume.
+
+% ============================================================
+\section{Results, Part III: How Fragile Is the Core Claim?}
+\label{sec:part3}
+% ============================================================
+
+V8 already identified the splitter network's physical realization as
+the biggest open question. This part asks the sharper version of
+that question from the other direction: given the shared-trigger
+architecture, is there a point where it simply stops working as the
+array grows (V4), how much does the specific scaling law assumed for
+the splitter's residual skew matter (V5), and exactly where does each
+alternative assumption break, in closed form (V9)?
+
+\subsection{V4: no crossover array size exists at the modeled parameters -- but one would, above a precise, derived threshold}
+\label{sec:v4}
+
+\textbf{Setup.} Substituting V2's own skew-scaling law into
+Eq.~\ref{eq:ruze} gives net coherent gain as a function of $N$ alone.
+Writing $K = 2\pi f_0 \cdot \mathrm{base\_skew}$, the large-$N$
+behavior is a power law, $\mathrm{gain}(N) \sim N^{1-K^2/\ln 2}$: a
+positive exponent means unbounded growth (no crossover, ever); a
+negative one means gain eventually falls back toward 1 (a genuine
+crossover exists). This gives a closed-form threshold base skew,
+$\sqrt{\ln 2}/(2\pi f_0)$ -- 442 fs at 0.3 THz -- confirmed against a
+direct numeric sweep out to $N=2^{40}$.
+
+\textbf{Result.} At V2's actual modeled 50 fs base skew, net gain
+keeps growing (sublinearly, exponent 0.987) all the way to
+$N=2^{40}$ -- no crossover anywhere in that range. At 2$\times$ the
+derived threshold, a crossover appears almost immediately, by
+$N=256$.
+
+\textbf{Conclusion.} At the parameters this project modeled, growing
+the array further is not, by itself, a risk to coherent gain -- the
+splitter network has a safety margin of 8.8$\times$ before a
+crossover would become a real concern. What \emph{would} create that
+risk is exactly what V8 checked: the fan-out network's actual
+single-stage skew turning out to be close to an order of magnitude
+worse than modeled, which V8 shows is plausible for an electrical
+design built to ordinary PCB tolerances.
+
+\subsection{V5: the headline recovery numbers are highly sensitive to an unverified assumption about the splitter's internal topology}
+\label{sec:v5}
+
+\textbf{Setup.} V2's $\sqrt{\log_2 N}$ skew law assumes a specific
+fan-out geometry: a balanced binary-tree splitter, with independent
+per-stage skew terms combining in quadrature. Two bracketing
+alternatives were added at the same 50 fs base skew: \texttt{linear\_n}
+(pessimistic -- skew grows directly with element count, as for a
+non-tree, daisy-chained bus) and \texttt{constant} (optimistic -- skew
+is a fixed fabrication tolerance, independent of $N$, as for an
+equal-length-by-design optical splitter).
+
+\textbf{Result.} Table~\ref{tab:v5} shows recovery fraction under all
+three laws at the same 50 fs base skew.
+
+\begin{table}[h]
+\centering
+\caption{V5: recovery fraction under three skew-scaling laws, same 50 fs base skew.}
+\label{tab:v5}
+\begin{tabular}{lccc}
+\toprule
+$N$ & $\sqrt{\log_2 N}$ (V2) & linear\_n & constant \\
+\midrule
+4    & 98.2\% & 92.3\% & 99.1\% \\
+16   & 96.5\% & 13.6\% & 99.1\% \\
+32   & 95.7\% & 0.0\%  & 99.1\% \\
+1024 & 91.5\% & 0.0\%  & 99.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Conclusion.} The same base skew produces completely different
+stories depending on the splitter's internal topology: a flat 99.1\%
+recovery forever under the optical case, total collapse to 0\% by
+$N=32$ under the non-tree case, with V2's own balanced-tree assumption
+landing in between. \textbf{The "94.8--99.1\% recovery" headline
+number from Part I is specifically a consequence of assuming a
+balanced-tree fan-out}, not a property of shared triggering in
+general -- which splitter topology a real implementation actually
+uses is the single biggest open uncertainty in this project's core
+claim, ahead of the jitter value, the delay-line bit depth, or the
+crossover margin.
+
+\subsection{V9: each alternative topology has its own closed-form breakdown condition, qualitatively different from V4's}
+
+\textbf{Setup.} V4's threshold condition was specific to the
+$\sqrt{\log_2 N}$ law. Substituting \texttt{linear\_n} and
+\texttt{constant} into the same gain formula and solving for the
+crossover condition directly:
+\begin{itemize}[leftmargin=1.5em]
+\item Under \texttt{constant}, the phase error is literally
+constant in $N$, so gain is linear in $N$ with a strictly positive
+slope for any finite base skew -- a crossover \textbf{never} exists,
+for any base skew at all.
+\item Under \texttt{linear\_n}, the phase error grows linearly with
+$N$, giving gain $= 1 + x\,e^{-K^2x^2}$ ($x = N-1$) -- a genuine
+interior maximum exists at
+$N^{\ast} = 1 + 1/(2\sqrt{2}\,\pi f_0\cdot\mathrm{base\_skew})$, for
+\textbf{any} nonzero base skew.
+\end{itemize}
+Both forms were confirmed against an independent integer sweep.
+
+\textbf{Result.} At V2's own 50 fs base skew, the \texttt{linear\_n}
+closed form places the crossover at $N^{\ast}=8.5$, consistent with
+and sharper than V5's observation that this topology had
+``already collapsed'' well before $N=32$.
+
+\textbf{Conclusion.} The three topologies are not just quantitatively
+different (V5); they are \emph{qualitatively} different in kind. The
+optical case never has a breakdown point, at any base skew. The
+non-tree case always does, at a base-skew-independent location you
+can compute directly. V2's own balanced-tree assumption is the one
+genuine threshold case, with a real regime boundary (442 fs) that
+splits ``safe forever'' from ``breaks down fast.'' Combined with V8,
+this project's shared-trigger architecture now has a closed-form
+answer, under every topology considered, to exactly the question
+that matters for a real design: given this splitter network's
+geometry and achievable skew, does this architecture work at all, and
+up to what array size?
+
+% ============================================================
+\section{Discussion}
+\label{sec:discussion}
+% ============================================================
+
+\subsection{The throughline, restated}
+
+Nine checks, one message: for a THz switched-oscillator array, the
+binding constraint on coherent combining is not how fast or precise
+any single element's own switch is -- it is the architecture that
+delivers the trigger to every element. Trigger each element
+independently, and the array is incoherent regardless of how good
+the switches are (V1, V2). Share one trigger pulse instead, and the
+array recovers nearly all of its ideal gain, with no change to the
+switch technology at all (V2), robust to a realistic switch's own
+finite speed (V6). That fixed foundation directly supports beam
+steering with a concrete, closed-form precision budget (V3, V7), but
+only if the trigger-distribution network itself is built to a
+specific, demanding precision -- one that an ordinary electrical
+design plausibly misses by an order of magnitude, and that an
+optical design need not (V8). And the architecture's single biggest
+remaining uncertainty is not any switch parameter at all, but which
+physical shape the splitter network actually takes: that choice alone
+is the difference between an architecture with no breakdown point and
+one that collapses by $N=32$ (V4, V5, V9).
+
+\subsection{Practical applications}
+
+This reframing -- wiring, not switch speed, is the bottleneck --
+points directly at what Baum's own notes called a ``THz flashlight''
+and at several adjacent uses. A coherent, steerable SWO array built
+this way is a plausible burst source for short-range 6G-style links
+and for THz radar and imaging, where V3/V7's steering result and
+precision budget apply directly: a fixed splitter network with a
+delay line sized per V7's table can scan a beam without rebuilding
+the trigger-distribution hardware. The same coherent-combining
+mechanism is equally relevant to THz spectroscopy sources, where
+total radiated power (not just peak power from a single element)
+limits achievable signal-to-noise ratio, and to secure, directional
+burst communication, where a steerable, high-gain THz beam is itself
+a desirable property independent of data rate. The sibling
+\texttt{em-implosion-theranostic} project's interest in coherent,
+high-power pulsed electromagnetic sources for medical applications is
+a further, more speculative direction this architecture could extend
+toward, though that specific application is outside anything modeled
+in this paper. In every one of these cases, V8's finding is the one
+that should drive an actual design decision first: whether the
+trigger-distribution network is built electrically or optically is
+not a detail to leave for later, since it is plausibly the difference
+between this architecture working as modeled and falling short of it
+by an order of magnitude.
+
+\subsection{Scope and what real validation would require}
+
+Every result in this paper comes from a from-scratch, reduced-order
+array-factor simulation: timing and phase are modeled explicitly;
+mutual coupling, element radiation pattern, polarization, and full
+electromagnetic near-field effects are not. No commercial
+electromagnetic solver was used, and nothing described here has been
+built or measured in hardware. V8 is the one exception to ``pure
+simulation,'' and even there, it is a literature comparison against
+cited reference figures, not a measurement of any actual splitter
+network. All 89 regression tests and the nine experiment scripts
+behind every number above are openly available at
+\url{https://github.com/prasxanth/thz-swo-array}. We consider this a
+legitimate first-pass feasibility study -- exactly the kind of
+back-of-the-envelope coherence-budget analysis a systems engineer
+would do before committing to building a specific trigger-distribution
+network -- but only a first pass. The clear next step is validating
+the splitter-network skew figures this paper's conclusions pivot on
+(V2, V4, V5, V8, V9) against an actual fabricated fan-out network,
+electrical or optical, measured with Baum's own correlation-based
+jitter technique (SwN 34, SSN 540) rather than assumed.
+
+% ============================================================
+\section*{Acknowledgments}
+% ============================================================
+
+Claude (Anthropic) was used throughout this project as a coding and
+research assistant: implementing the simulation code, running the
+nine checks described above, and drafting text including this paper.
+All experimental design choices, the decision to run each check
+specifically trying to overturn an earlier one, and the
+interpretation of every result and caveat reported here, are the
+author's.
+
+% ============================================================
+\section*{References}
+% ============================================================
+
+\begin{enumerate}[leftmargin=1.5em]
+\item C.\ E.\ Baum, unpublished research notes on planar
+switched-oscillator radiating structures, switch-jitter correlation
+measurement, and THz-band array operation, summarized in this
+project's accompanying brainstorm document
+(\texttt{../Baum\_Notes\_Breakthrough\_Opportunities.md}, opportunity
+\#2), with source notes referenced throughout as SSN (Switched
+Source Notes), THZM (THz Memos), and SwN (Switch Notes). No formal
+publication of this specific single-trigger array architecture is
+cited here; the notes are the originating source of the research
+question this paper investigates, not a claim of prior quantitative
+results.
+\item This project's sibling, \texttt{tva-antenna}
+(\url{https://github.com/prasxanth/tva-antenna}), whose validated
+single-element gated-resonator physics is reused directly here
+without re-derivation.
+\end{enumerate}
+
+\end{document}
