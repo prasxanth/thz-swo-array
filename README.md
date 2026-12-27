@@ -77,6 +77,17 @@ V2's own shared-trigger jitter floor (15.476). Below about 6 bits,
 quantization becomes the dominant decoherence source instead. See
 `VALIDATED_KNOWLEDGE.md` V3.
 
+**V4 (refuted as stated; general law confirmed):** is there a
+crossover array size where V2's shared-trigger architecture stops
+helping and starts hurting net coherent gain? Not at the actual
+modeled parameters -- net gain keeps growing even out to N=2**40,
+far beyond anything buildable. But the question has a precise general
+answer: a crossover exists if and only if the splitter network's
+single-stage skew exceeds a derived threshold (442 fs at 0.3 THz) --
+V2's modeled 50 fs value sits 8.8x below it, confirmed both
+analytically and by direct numeric sweep. See `VALIDATED_KNOWLEDGE.md`
+V4.
+
 ## Project layout
 
 - `src/thzswo/swo_element.py` -- single gated-resonator radiating
@@ -92,9 +103,14 @@ quantization becomes the dominant decoherence source instead. See
   beam steering, and delay-line quantization -> phase-error modeling.
 - `src/thzswo/h3_beam_steering_experiment.py` -- V3's experiment
   script.
+- `src/thzswo/crossover_analysis.py` -- analytic crossover-threshold
+  derivation plus a direct numeric sweep for V2's shared-trigger
+  skew-scaling law.
+- `src/thzswo/h4_crossover_experiment.py` -- V4's experiment script.
 - `tests/` -- regression tests for all physics modules, including
   the independent Monte Carlo phasor-sum cross-check of the
-  closed-form formula and the direct/closed-form quantization
+  closed-form formula, the direct/closed-form quantization
+  cross-check, and the analytic/numeric crossover-threshold
   cross-check.
 - Research-state files: `RESEARCH_OBJECTIVE.md`, `HYPOTHESES.md`,
   `VALIDATED_KNOWLEDGE.md`, `FAILED_EXPERIMENTS.md`,
@@ -107,8 +123,10 @@ cd thz-swo-array
 /usr/bin/python3 tests/test_swo_element.py
 /usr/bin/python3 tests/test_array_coherence.py
 /usr/bin/python3 tests/test_beam_steering.py
+/usr/bin/python3 tests/test_crossover_analysis.py
 PYTHONPATH=src /usr/bin/python3 -m thzswo.jitter_budget_experiment
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h3_beam_steering_experiment
+PYTHONPATH=src /usr/bin/python3 -m thzswo.h4_crossover_experiment
 ```
 
 No external dependencies beyond `numpy`.

@@ -10,10 +10,7 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
 3. **H3: beam steering via per-row programmable trigger delay.** DONE
    -- see `VALIDATED_KNOWLEDGE.md` V3.
 4. **H4: crossover array size under the shared-trigger skew-scaling
-   model.** Extend V2's N sweep well beyond 64 (e.g. to 256, 1024)
-   under the stated sqrt(log2 N) shared-skew growth assumption, to
-   see whether net coherent gain (not just recovery fraction) ever
-   turns over and starts falling with N.
+   model.** DONE -- see `VALIDATED_KNOWLEDGE.md` V4.
 5. **Sensitivity to the shared-trigger skew-scaling assumption.**
    V2's sqrt(log2 N) growth law for splitter-network skew is a
    modeling choice, not derived from a specific physical fan-out
@@ -35,3 +32,12 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
    (where quantization sigma crosses the shared-jitter sigma) as a
    function of N and max steering angle, rather than the single (N=16,
    60 deg) operating point checked here.
+8. **Whether a real splitter-network design ever exceeds V4's
+   crossover-threshold base skew.** V4 found the modeled 50 fs base
+   skew is ~8.8x below the threshold (442 fs at 0.3 THz) at which a
+   crossover array size would appear. Backlog item 5 (alternative
+   skew-scaling assumptions) already questions the sqrt(log2 N) growth
+   law itself; this item specifically asks whether any physically
+   plausible splitter/fan-out design (e.g. lossy electrical traces at
+   very high stage counts, not the equal-length-by-design optical case
+   already flagged) could push the realized base skew above 442 fs.

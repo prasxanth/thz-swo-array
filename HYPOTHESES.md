@@ -19,8 +19,10 @@ resolved it.
 
 ## H4: there is a crossover array size beyond which adding more elements, at a fixed per-architecture jitter budget, stops improving (or starts hurting) total coherent output
 
-**Status: BACKLOG (not yet investigated).** V2's shared-trigger
-recovery fraction declines slowly with N (99.1% at N=2 to 94.8% at
-N=64); whether this decline eventually reverses net coherent gain
-growth at very large N, under the stated splitter-stage-skew scaling,
-is not yet checked -- see `EXPERIMENT_BACKLOG.md`.
+**Status: RESOLVED (refuted as literally stated; general law
+confirmed).** At V2's actual modeled shared-trigger base skew (50 fs),
+no crossover exists even out to N = 2**40 -- net coherent gain keeps
+growing (sublinearly) without limit. But a general, derived condition
+for exactly when a crossover WOULD exist under this skew-scaling law
+is confirmed by both an analytic derivation and an independent direct
+numeric sweep. See `VALIDATED_KNOWLEDGE.md` V4.

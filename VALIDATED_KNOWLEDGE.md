@@ -241,3 +241,85 @@ are both representative, not measured or tied to a specific fabricated
 delay-line design. (4) Only a linear array geometry was modeled (no
 2-D/planar array, no mutual coupling between elements, no element
 pattern -- only ideal isotropic-radiator array-factor combining).
+
+## V4: under V2's own shared-trigger skew-scaling law, there is no
+crossover array size at the modeled operating point -- net coherent
+gain grows without bound as N grows -- but a crossover exists, and is
+precisely characterized, above a derived base-skew threshold
+
+**Setup.** H4 asked whether V2's shared-trigger recovery fraction,
+which declines slowly with N (99.1% at N=2 to 94.8% at N=64), ever
+turns into an actual net-gain decline at larger N. Substituting V2's
+skew-scaling law (sigma_time(N) = base_skew * sqrt(log2(N))) into V1's
+closed-form Ruze gain formula gives net gain as a function of N alone,
+which was solved analytically (`src/thzswo/crossover_analysis.py`):
+writing K = 2*pi*f0*base_skew, the large-N behavior is a power law,
+gain(N) ~ N**(1 - K**2/ln(2)) -- positive exponent means unbounded
+growth (no crossover ever); negative exponent means gain eventually
+falls back toward 1 (a genuine crossover exists). This gives a closed-
+form threshold base skew, sqrt(ln(2))/(2*pi*f0), at which the exponent
+is exactly zero. Two independent routes are cross-checked
+(`tests/test_crossover_analysis.py`): (1) the analytic exponent
+formula itself; (2) a direct numeric sweep of the same closed-form Ruze
+formula across N from 1 to 2**40 at a chosen base skew, checking
+whether gain ever actually decreases. `src/thzswo/h4_crossover_experiment.py`.
+
+**Result** (f0 = 0.3 THz; V2's actual modeled base skew = 50 fs;
+derived threshold = 442 fs, i.e. 8.8x the modeled value):
+
+Net gain at the actual modeled base skew (50 fs), N swept to 2**40:
+
+| N | net gain |
+|---|---|
+| 1 | 1.00 |
+| 16 | 15.48 |
+| 4,096 | 3,682 |
+| 1.05e6 | 8.78e5 |
+| 2.68e8 | 2.09e8 |
+| 1.10e12 | 7.71e11 |
+
+No decrease anywhere in this range -- gain keeps growing, sublinearly
+(power-law exponent 0.987, barely below 1), all the way to N=2**40.
+
+Threshold demonstration (hypothetical base skew values, same N range):
+
+| base skew | power-law exponent | crossover found? | gain at N=2**40 |
+|---|---|---|---|
+| 221 fs (0.5x threshold) | +0.750 | no | 1.07e9 (still growing) |
+| 442 fs (at threshold) | 0.000 | no | 2.00 (asymptotes to 2, never decreases) |
+| 884 fs (2x threshold) | -3.000 | **yes**, first decrease at N=256 | 1.00 (falls back to incoherent) |
+
+**Conclusion.** H4 is REFUTED exactly as stated for this project's
+actual modeled parameters: there is no crossover array size at the 50
+fs shared-trigger base skew V2 used -- adding elements never stops
+helping net coherent gain, even at array sizes far beyond anything
+physically buildable (2**40). But the underlying question -- does a
+crossover exist at all, under this skew-scaling law -- is answered
+precisely, not just for this one operating point: a crossover exists
+if and only if the single-stage base skew exceeds
+sqrt(ln(2))/(2*pi*f0) (442 fs at 0.3 THz), and the direct numeric
+sweep confirms the analytic threshold exactly (no crossover below it
+out to N=2**40 in every case checked, a crossover appearing almost
+immediately -- by N=256 -- once just 2x above it). The practical
+reading: V2's modeled splitter-network design has a safety margin of
+almost an order of magnitude (8.8x) before a crossover would become a
+real concern, so growing the array further is not, by itself, a risk
+to coherent gain under this architecture -- what would make it a risk
+is the fan-out network's actual single-stage skew turning out to be
+nearly an order of magnitude worse than modeled, not simply building a
+larger array.
+
+**Caveats.** (1) Inherits V2's caveat that the sqrt(log2(N))
+skew-scaling law itself is a modeling choice, not derived from a
+specific physical fan-out design (backlog item 5); a different scaling
+law would give a different (or no) threshold condition entirely -- this
+result characterizes the law tested, not fan-out networks in general.
+(2) The closed-form route only; no time-domain simulation spot-check
+was run at these extreme N values (the gated-burst simulation's cost
+scales with N and was not designed for N in the billions). (3) "Net
+coherent gain growing without bound" is a statement about this
+idealized model only -- it ignores every other engineering constraint
+(power budget, physical array size, heat, cost) that would stop anyone
+from actually building an N=2**40 array; the finding is about the
+coherence mathematics in isolation, not a claim that bigger is better
+without limit in practice.

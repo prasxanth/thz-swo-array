@@ -42,3 +42,20 @@
   instead.
 - H3 resolved. Added item 7 (bit-depth-threshold mapping vs. N and
   max steering angle) to `EXPERIMENT_BACKLOG.md`.
+
+## 2026-12-26 (continued further)
+
+- Built `src/thzswo/crossover_analysis.py` (analytic derivation of a
+  closed-form crossover-threshold base skew under V2's sqrt(log2 N)
+  shared-trigger skew-scaling law, plus a direct numeric-sweep
+  cross-check route) and `src/thzswo/h4_crossover_experiment.py`,
+  validated in `tests/test_crossover_analysis.py` (7 tests).
+- V4: refuted H4 as literally stated for the actual modeled
+  parameters (no crossover array size exists even out to N=2**40 at
+  the 50 fs base skew V2 used -- net gain grows unboundedly,
+  sublinearly), but confirmed the general law describing exactly when
+  a crossover would exist (base skew > 442 fs at 0.3 THz, 8.8x the
+  modeled value), cross-checked analytically and numerically.
+- H4 resolved. Added item 8 (whether any physically plausible
+  splitter design could exceed V4's threshold) to
+  `EXPERIMENT_BACKLOG.md`.
