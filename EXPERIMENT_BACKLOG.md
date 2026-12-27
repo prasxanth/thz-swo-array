@@ -11,13 +11,8 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
    -- see `VALIDATED_KNOWLEDGE.md` V3.
 4. **H4: crossover array size under the shared-trigger skew-scaling
    model.** DONE -- see `VALIDATED_KNOWLEDGE.md` V4.
-5. **Sensitivity to the shared-trigger skew-scaling assumption.**
-   V2's sqrt(log2 N) growth law for splitter-network skew is a
-   modeling choice, not derived from a specific physical fan-out
-   design. Test alternative scalings (linear in N, no growth at all
-   for an optical/photonic splitter with equal-length-by-design
-   paths) to see how sensitive the headline recovery-fraction numbers
-   are to this assumption.
+5. **H5: Sensitivity to the shared-trigger skew-scaling assumption.**
+   DONE -- see `VALIDATED_KNOWLEDGE.md` V5.
 6. **Finite-switch-speed / realistic trigger-edge model.** V1/V2 use
    an idealized instantaneous gate edge for the main results, though
    `element_waveform`'s `edge_s` parameter already supports a
@@ -41,3 +36,10 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
    plausible splitter/fan-out design (e.g. lossy electrical traces at
    very high stage counts, not the equal-length-by-design optical case
    already flagged) could push the realized base skew above 442 fs.
+9. **Re-run V4's crossover analysis under the linear_n and constant
+   skew-scaling laws from V5.** V4's crossover-threshold derivation
+   assumed V2's sqrt(log2 N) law specifically. V5 found linear_n
+   collapses to zero recovery by N=32 (clearly already "crossed over"
+   well inside V4's checked range) and constant never degrades at all
+   (clearly never crosses over) -- work out each law's own closed-form
+   crossover condition, not just confirm the qualitative direction.

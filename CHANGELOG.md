@@ -59,3 +59,19 @@
 - H4 resolved. Added item 8 (whether any physically plausible
   splitter design could exceed V4's threshold) to
   `EXPERIMENT_BACKLOG.md`.
+
+## 2026-12-26 (continued once more)
+
+- Built `src/thzswo/skew_scaling_sensitivity.py` (two alternative
+  shared-trigger fan-out skew-scaling laws -- linear-in-N and
+  constant -- alongside a reimplementation of V2's own sqrt(log2 N)
+  law) and `src/thzswo/h5_skew_scaling_experiment.py`, validated in
+  `tests/test_skew_scaling_sensitivity.py` (8 tests, including an
+  exact reproduction of V2's own N=16/N=64 recovery-fraction numbers).
+- V5: confirmed V2's headline recovery-fraction numbers are highly
+  sensitive to the fan-out topology assumption -- the same 50 fs base
+  skew gives a flat 99.1% recovery forever under an equal-length
+  optical splitter, a total collapse to 0% by N=32 under a non-tree
+  topology, and V2's own balanced-tree assumption in between.
+- H5 resolved. Added item 9 (re-deriving V4's crossover condition
+  under each alternative scaling law) to `EXPERIMENT_BACKLOG.md`.

@@ -323,3 +323,80 @@ idealized model only -- it ignores every other engineering constraint
 from actually building an N=2**40 array; the finding is about the
 coherence mathematics in isolation, not a claim that bigger is better
 without limit in practice.
+
+## V5: V2's headline shared-trigger recovery-fraction numbers are
+highly sensitive to the assumed skew-scaling law -- the same 50 fs
+base skew gives anywhere from a near-flat 99.1% recovery forever to a
+total collapse to 0% recovery by N=32, depending on the fan-out
+topology assumed
+
+**Setup.** V2 modeled the shared-trigger splitter network's residual
+skew as `sigma(N) = base_skew * sqrt(log2(N))` -- independent
+per-stage terms combining in quadrature across a balanced binary-tree
+splitter. This is one physically plausible topology, not derived from
+a specific fan-out design (flagged as a caveat in V2 itself). Added
+two alternative scaling laws spanning the range backlog item 5 named
+(`src/thzswo/skew_scaling_sensitivity.py`): (1) `skew_linear_n` --
+skew grows linearly with the number of elements, a pessimistic stand-
+in for a non-tree distribution topology (e.g. a daisy-chained bus)
+where each added element contributes its own independent skew term
+directly, undamped by tree depth; (2) `skew_constant` -- skew does
+not grow with N at all, an optimistic stand-in for an optical/
+photonic splitter built with equal-length-by-design waveguide paths,
+where the residual skew is a fixed fabrication-tolerance term. All
+three laws coincide at N=2 by construction (the regression tests
+confirm this and reproduce V2's own N=16/N=64 numbers exactly under
+`skew_sqrt_log2`, as a check that this module's reimplementation
+matches V2's). `src/thzswo/h5_skew_scaling_experiment.py`.
+
+**Result** (f0 = 0.3 THz, base skew = 50 fs, same value V2 used):
+
+| N | sqrt_log2 (V2) recovery | linear_n recovery | constant recovery |
+|---|---|---|---|
+| 2 | 99.1% | 99.1% | 99.1% |
+| 4 | 98.2% | 92.3% | 99.1% |
+| 8 | 97.4% | 64.7% | 99.1% |
+| 16 | 96.5% | 13.6% | 99.1% |
+| 32 | 95.7% | 0.0% | 99.1% |
+| 64 | 94.8% | 0.0% | 99.1% |
+| 256 | 93.1% | 0.0% | 99.1% |
+| 1024 | 91.5% | 0.0% | 99.1% |
+
+**Conclusion.** H5 is CONFIRMED: V2's headline numbers are not robust
+to the fan-out topology assumption, and the three laws tell
+qualitatively different stories about how this architecture scales.
+Under the `constant` law, recovery never degrades at all past N=2 --
+it sits exactly at 99.1% at every array size tested, because a fixed
+skew that does not grow with N imposes a fixed, N-independent phase
+penalty (this is also an analytic certainty, not just a numeric
+coincidence: the regression tests confirm recovery fraction under
+`skew_constant` is identical to machine precision across N). Under
+the `linear_n` law, by contrast, the architecture collapses completely
+by N=32 -- recovery falls from 99.1% at N=2 to 13.6% at N=16 to
+exactly 0% by N=32, because undamped per-element skew terms blow past
+the fully-decorrelating phase error (V1's finding) almost immediately
+as N grows. V2's own `sqrt_log2` law sits in between, declining slowly
+(99.1% to 91.5% over the same N=2 to 1024 range) -- the headline
+"94.8-99.1% recovery" claim is specifically a consequence of assuming
+a balanced-tree fan-out, not a property of the shared-trigger
+architecture in general. The practical implication: which of these
+three regimes a real implementation lands in is now the single
+biggest open uncertainty in this project's core claim, dwarfing the
+sensitivity of any other modeled parameter checked so far (V1's
+jitter value, V3's bit depth, V4's crossover margin) -- the fan-out
+network's actual physical topology is worth more design attention
+than any other single choice in this architecture.
+
+**Caveats.** (1) `linear_n` and `constant` are deliberately chosen as
+bracketing cases (a clearly pessimistic non-tree topology and a
+clearly optimistic equal-length-by-design one), not measured or
+derived from a specific fan-out design -- the real answer for any
+built system lies somewhere in this range, not necessarily close to
+either bracket or to V2's own sqrt_log2 middle ground. (2) All three
+laws share the same base_skew_s = 50 fs single-stage/fixed value,
+itself only a representative assumption (V2's own caveat). (3) This
+result is purely about the skew-scaling law's functional form; it
+does not model why a real fan-out network would follow one law over
+another (trace material, length-matching precision, temperature
+drift, etc.) -- that physical justification is exactly what backlog
+item 8 asks about next.

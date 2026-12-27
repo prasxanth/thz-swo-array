@@ -88,6 +88,16 @@ V2's modeled 50 fs value sits 8.8x below it, confirmed both
 analytically and by direct numeric sweep. See `VALIDATED_KNOWLEDGE.md`
 V4.
 
+**V5 (confirmed):** how sensitive are V2's headline shared-trigger
+recovery-fraction numbers to the sqrt(log2 N) fan-out topology V2
+assumed? Very: the same 50 fs base skew gives anywhere from a flat
+99.1% recovery forever (an equal-length-by-design optical splitter)
+to a total collapse to 0% recovery by N=32 (a non-tree, daisy-chained
+topology), with V2's own balanced-tree assumption landing in between
+(99.1% to 91.5% over N=2 to 1024). Which regime a real implementation
+lands in is now the single biggest open uncertainty in this project's
+core claim. See `VALIDATED_KNOWLEDGE.md` V5.
+
 ## Project layout
 
 - `src/thzswo/swo_element.py` -- single gated-resonator radiating
@@ -107,6 +117,11 @@ V4.
   derivation plus a direct numeric sweep for V2's shared-trigger
   skew-scaling law.
 - `src/thzswo/h4_crossover_experiment.py` -- V4's experiment script.
+- `src/thzswo/skew_scaling_sensitivity.py` -- three alternative
+  shared-trigger fan-out skew-scaling laws (V2's own sqrt(log2 N),
+  plus linear-in-N and constant).
+- `src/thzswo/h5_skew_scaling_experiment.py` -- V5's experiment
+  script.
 - `tests/` -- regression tests for all physics modules, including
   the independent Monte Carlo phasor-sum cross-check of the
   closed-form formula, the direct/closed-form quantization
@@ -127,6 +142,8 @@ cd thz-swo-array
 PYTHONPATH=src /usr/bin/python3 -m thzswo.jitter_budget_experiment
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h3_beam_steering_experiment
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h4_crossover_experiment
+/usr/bin/python3 tests/test_skew_scaling_sensitivity.py
+PYTHONPATH=src /usr/bin/python3 -m thzswo.h5_skew_scaling_experiment
 ```
 
 No external dependencies beyond `numpy`.

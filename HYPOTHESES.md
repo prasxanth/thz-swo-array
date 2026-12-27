@@ -26,3 +26,7 @@ growing (sublinearly) without limit. But a general, derived condition
 for exactly when a crossover WOULD exist under this skew-scaling law
 is confirmed by both an analytic derivation and an independent direct
 numeric sweep. See `VALIDATED_KNOWLEDGE.md` V4.
+
+## H5: V2's headline shared-trigger recovery-fraction numbers (94.8-99.1% across N=2-64) are sensitive to the assumed sqrt(log2 N) skew-scaling law, and alternative physically plausible fan-out topologies give materially different large-N behavior
+
+**Status: RESOLVED (confirmed).** See `VALIDATED_KNOWLEDGE.md` V5.
