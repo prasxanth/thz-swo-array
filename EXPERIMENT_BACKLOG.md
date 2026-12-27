@@ -16,12 +16,7 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
 6. **H6: Finite-switch-speed / realistic trigger-edge model.** DONE
    -- see `VALIDATED_KNOWLEDGE.md` V6.
 7. **Delay-line bit-depth threshold as a function of array size and
-   max steering angle.** V3 found 8 bits already negligible relative
-   to H2's shared-trigger jitter floor at N=16, up to 60 deg, and 4-6
-   bits clearly insufficient. Map the actual bit-depth threshold
-   (where quantization sigma crosses the shared-jitter sigma) as a
-   function of N and max steering angle, rather than the single (N=16,
-   60 deg) operating point checked here.
+   max steering angle.** DONE -- see `VALIDATED_KNOWLEDGE.md` V7.
 8. **Whether a real splitter-network design ever exceeds V4's
    crossover-threshold base skew.** V4 found the modeled 50 fs base
    skew is ~8.8x below the threshold (442 fs at 0.3 THz) at which a

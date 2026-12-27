@@ -488,3 +488,83 @@ systematic 2-D sweep is not expected to change this qualitative
 conclusion given the zero-jitter control's structural argument, but
 was not run. (3) Inherits V1/V2's caveats on i.i.d. Gaussian jitter
 and no amplitude/geometric effects being modeled.
+
+## V7: the delay-line bit-depth threshold (quantization sigma crossing
+the shared-trigger jitter sigma) follows a closed form in array size N
+and max steering angle, confirmed against V3's spot-checked operating
+point
+
+**Setup.** V3 checked a single (N=16, steer=60 deg) operating point
+and found 8 bits negligible, 4-6 bits clearly insufficient, relative
+to H2's shared-trigger jitter floor. Backlog item 7 asked for the
+actual threshold as a function of N and max steering angle, not just
+that one point. Derived a closed form
+(`src/thzswo/bit_depth_threshold.py::threshold_bits_analytic`): setting
+beam_steering.py's quantization phase-error std equal to the
+shared-trigger phase-error std and solving for bit depth (the shared
+2*pi*f0 factors cancel) gives
+
+    span(N, theta) = (N-1) * spacing * sin(theta) / c
+    LSB_threshold = base_skew * sqrt(12 * log2(N))
+    n_bits_threshold = log2(1 + span / LSB_threshold)
+
+Cross-checked against an independent direct integer search over
+`beam_steering.py`'s own quantizer (`threshold_bits_numeric`: the
+smallest integer bit depth whose actual quantization sigma is <= the
+shared-trigger sigma), with no reuse of the closed form, at every
+combination of N in {2,4,...,1024} and steering angle in
+{5,15,30,45,60,75,89} deg (`src/thzswo/h7_bit_depth_threshold_experiment.py`,
+`tests/test_bit_depth_threshold.py`, 9 tests covering both routes plus
+edge cases).
+
+**Result.** `ceil(analytic) == numeric` at all 63 grid points checked
+(9 array sizes x 7 angles) -- the two independent routes agree
+exactly, not just in trend. At V3's own operating point (N=16, 60 deg)
+the threshold is exactly 6 bits, landing precisely inside the range V3
+characterized qualitatively ("4-6 bits insufficient, 8 bits
+negligible"). Representative grid values (bits = smallest integer bit
+depth at which quantization no longer dominates the shared-trigger
+floor):
+
+| N | 5 deg | 30 deg | 60 deg | 89 deg |
+|---|---|---|---|---|
+| 16 | 3 | 6 | 6 | 7 |
+| 64 | 5 | 7 | 8 | 8 |
+| 256 | 7 | 9 | 10 | 10 |
+| 1024 | 9 | 11 | 12 | 12 |
+
+The threshold grows by about 1 bit per octave of N at fixed angle
+(span grows linearly with N while the shared-trigger floor it is
+compared against grows only as sqrt(log2 N), so the ratio -- and
+hence the required bits -- grows close to linearly in log2(N)), and
+by 2-4 bits across the full 5-89 deg sweep at fixed N (steering
+further increases the commanded-delay span, and therefore the
+quantization LSB, roughly in proportion to sin(theta)). A practical
+delay line sized for the worst case in this project's checked range
+(N up to 1024, steering to within a few degrees of end-fire) needs on
+the order of 12-13 bits to keep quantization subdominant to the
+shared-trigger jitter floor; V3's originally-checked 8-bit design is
+sufficient only up to roughly N=64-128 at large steering angles, and
+needs more bits beyond that.
+
+**Conclusion.** H7 is CONFIRMED. The bit-depth threshold V3 spot-
+checked at one operating point is not a fixed number -- it scales
+with both array size and steering angle in a way fully captured by a
+simple closed form, independently confirmed by direct search over the
+actual quantizer. This threshold is specific to V2's own
+sqrt(log2(N)) shared-trigger skew-scaling assumption: since the
+alternative topologies H5 identified change how the shared-trigger
+floor itself scales with N, they would also change where this
+quantization threshold falls (see backlog items 8-9, which take up
+the skew-scaling-law question directly).
+
+**Caveats.** (1) Inherits V3's caveat that true-time-delay steering
+(not phase-only) is assumed, appropriate for this project's wideband
+short pulses. (2) Inherits V2's caveat that the sqrt(log2 N)
+shared-trigger skew law is a representative, not measured, scaling
+assumption -- this threshold would shift under the alternative laws
+H5 introduced (see backlog items 8-9). (3) The grid swept N up to
+1024 and angles up to 89 deg; the closed form itself has no such
+bound (it is a direct algebraic solve, not a fitted or interpolated
+relation), so extrapolation beyond the swept range is expected to
+remain valid, but was not separately spot-checked.

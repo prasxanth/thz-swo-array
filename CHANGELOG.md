@@ -88,3 +88,17 @@
   consequence of the edge only reshaping each element's own envelope,
   not the relative phase between elements.
 - H6 resolved.
+
+## 2026-12-27
+
+- Built `src/thzswo/bit_depth_threshold.py` (closed-form and direct-
+  search routes to the delay-line bit-depth threshold) and
+  `src/thzswo/h7_bit_depth_threshold_experiment.py`, validated in
+  `tests/test_bit_depth_threshold.py` (9 tests).
+- V7: confirmed the delay-line bit-depth threshold generalizes V3's
+  single (N=16, 60 deg) spot-check -- a closed form exactly matches a
+  direct integer search over the actual quantizer at every one of 63
+  (N, angle) grid points (N=2 to 1024, 5 to 89 deg), reproducing V3's
+  own point exactly (6 bits), and shows the threshold grows about 1
+  bit per octave of N and 2-4 bits across the full steering range.
+- H7 resolved. Backlog item 7 done.

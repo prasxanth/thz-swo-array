@@ -109,6 +109,18 @@ a representative jitter value, and V2's architecture comparison stays
 within 1% of its ideal-edge numbers at a realistically slow switch.
 See `VALIDATED_KNOWLEDGE.md` V6.
 
+**V7 (confirmed):** V3 spot-checked one (N=16, 60 deg) operating
+point for the delay-line bit-depth threshold -- what is the threshold
+in general? A closed form (quantization sigma set equal to the
+shared-trigger sigma, solved for bit depth) gives an exact match
+against an independent direct search over the actual quantizer at
+every one of 63 (N, angle) grid points checked (N=2 to 1024, 5 to 89
+deg), including reproducing V3's own point exactly (6 bits). The
+threshold grows by about 1 bit per octave of array size and 2-4 bits
+across the full steering-angle range; V3's originally-checked 8-bit
+design stays sufficient only up to roughly N=64-128 at large steering
+angles. See `VALIDATED_KNOWLEDGE.md` V7.
+
 ## Project layout
 
 - `src/thzswo/swo_element.py` -- single gated-resonator radiating
@@ -136,11 +148,16 @@ See `VALIDATED_KNOWLEDGE.md` V6.
 - `src/thzswo/h6_finite_edge_experiment.py` -- V6's experiment
   script (reuses `array_coherence.py`'s existing `edge_s` parameter,
   no new physics module needed).
+- `src/thzswo/bit_depth_threshold.py` -- analytic and direct-search
+  routes to the delay-line bit-depth threshold, as a function of
+  array size and max steering angle.
+- `src/thzswo/h7_bit_depth_threshold_experiment.py` -- V7's experiment
+  script.
 - `tests/` -- regression tests for all physics modules, including
   the independent Monte Carlo phasor-sum cross-check of the
   closed-form formula, the direct/closed-form quantization
-  cross-check, and the analytic/numeric crossover-threshold
-  cross-check.
+  cross-check, the analytic/numeric crossover-threshold cross-check,
+  and the analytic/numeric bit-depth-threshold cross-check.
 - Research-state files: `RESEARCH_OBJECTIVE.md`, `HYPOTHESES.md`,
   `VALIDATED_KNOWLEDGE.md`, `FAILED_EXPERIMENTS.md`,
   `METHODOLOGY.md`, `EXPERIMENT_BACKLOG.md`, `CHANGELOG.md`.
@@ -160,6 +177,8 @@ PYTHONPATH=src /usr/bin/python3 -m thzswo.h4_crossover_experiment
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h5_skew_scaling_experiment
 /usr/bin/python3 tests/test_finite_edge_sensitivity.py
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h6_finite_edge_experiment
+/usr/bin/python3 tests/test_bit_depth_threshold.py
+PYTHONPATH=src /usr/bin/python3 -m thzswo.h7_bit_depth_threshold_experiment
 ```
 
 No external dependencies beyond `numpy`.

@@ -34,3 +34,7 @@ numeric sweep. See `VALIDATED_KNOWLEDGE.md` V4.
 ## H6: V1's decoherence-law and V2's architecture-comparison conclusions are not materially changed by a realistic, non-instantaneous switch edge, independent of trigger timing jitter
 
 **Status: RESOLVED (confirmed).** See `VALIDATED_KNOWLEDGE.md` V6.
+
+## H7: the delay-line bit-depth threshold V3 spot-checked at one (N, steering angle) operating point follows a closed form that generalizes across array size and max steering angle
+
+**Status: RESOLVED (confirmed).** See `VALIDATED_KNOWLEDGE.md` V7.
