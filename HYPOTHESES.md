@@ -42,3 +42,7 @@ numeric sweep. See `VALIDATED_KNOWLEDGE.md` V4.
 ## H8: a physically plausible splitter/fan-out design -- specifically an ordinary, lossy electrical trace/PCB-based distribution network -- can exceed V4's derived crossover-threshold base skew (442 fs at 0.3 THz)
 
 **Status: RESOLVED (confirmed, via literature-grounded estimate, not a new simulation).** See `VALIDATED_KNOWLEDGE.md` V8.
+
+## H9: each of H5's alternative shared-trigger skew-scaling laws (linear_n, constant) has its own closed-form crossover condition, distinct from V4's sqrt(log2(N))-law threshold
+
+**Status: RESOLVED (confirmed).** See `VALIDATED_KNOWLEDGE.md` V9.

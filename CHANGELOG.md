@@ -116,3 +116,17 @@
   it. This is a desk-check literature comparison, not a new
   simulation, consistent with the project's stated no-hardware scope.
 - H8 resolved. Backlog item 8 done.
+- Built `src/thzswo/skew_law_crossover_conditions.py` (closed-form
+  crossover conditions for H5's `skew_linear_n` and `skew_constant`
+  laws, plus a generic numeric-sweep cross-check) and
+  `src/thzswo/h9_skew_law_crossover_experiment.py`, validated in
+  `tests/test_skew_law_crossover_conditions.py` (9 tests).
+- V9: confirmed each alternative skew-scaling law has its own
+  crossover condition, qualitatively different in kind from V4's
+  threshold: `skew_constant` never crosses over for any base skew,
+  `skew_linear_n` always does, at a closed-form N*_crossover = 8.5
+  for V2's own 50 fs base skew (matching V5's qualitative "already
+  collapsed by N=32" finding). Both forms confirmed against an
+  independent numeric sweep.
+- H9 resolved. Backlog item 9 done -- all items proposed so far are
+  resolved.

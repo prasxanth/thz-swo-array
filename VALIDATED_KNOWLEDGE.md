@@ -650,3 +650,86 @@ ordinary-practice rules of thumb, not a hard floor; sufficiently
 exotic serpentine length-tuning could in principle push an electrical
 design's skew down toward or below threshold, just not under the
 standard rules cited here.
+
+## V9: each of H5's alternative skew-scaling laws has its own
+closed-form crossover condition, qualitatively different in kind from
+V4's sqrt(log2(N))-law threshold
+
+**Setup.** V4's crossover-threshold derivation (a base-skew value
+separating "crossover exists" from "no crossover") was specific to
+V2's own sqrt(log2(N)) skew-scaling law. H5 introduced two
+alternatives (`skew_scaling_sensitivity.py`): `skew_linear_n`
+(pessimistic, non-tree fan-out) and `skew_constant` (optimistic,
+equal-length-by-design optical splitter), and found qualitatively
+that linear_n collapses fast and constant never degrades, at one
+tested base skew (50 fs). Backlog item 9 asked for each law's own
+closed-form condition, not just that qualitative confirmation.
+
+Writing net gain as gain(N) = 1 + (N-1)*exp(-sigma_phi(N)**2) with
+sigma_phi(N) = 2*pi*f0*sigma_time(N) (the same Ruze-type formula V4
+used), and substituting each law's sigma_time(N)
+(`src/thzswo/skew_law_crossover_conditions.py`,
+`tests/test_skew_law_crossover_conditions.py`, 9 tests):
+
+- Under `skew_constant`, sigma_phi(N) = K is CONSTANT (independent of
+  N), so gain(N) = 1 + (N-1)*exp(-K**2) is linear in N with slope
+  exp(-K**2) > 0 for any finite K -- monotonically increasing for
+  every N, for every base skew. No interior maximum can exist.
+- Under `skew_linear_n`, sigma_phi(N) = K*(N-1) grows with N. Writing
+  x = N-1, gain = 1 + x*exp(-K**2*x**2); setting d(gain)/dx = 0 gives
+  a genuine interior maximum at x* = 1/(K*sqrt(2)), i.e.
+  N*_crossover = 1 + 1/(2*sqrt(2)*pi*f0*base_skew), for ANY nonzero
+  base skew.
+
+Both closed forms were cross-checked against an independent direct
+numeric sweep (gain evaluated at every integer N from 1 to 128, same
+route V4 and H4 used): for `constant`, across base skews from 1 fs to
+10 ps, the sweep never finds a decreasing step, matching the
+closed-form "never." For `linear_n`, across base skews from 1 fs to
+1 ps, the sweep's discrete argmax (the integer N one step before the
+first detected decrease) sits within 1.5 of the continuous analytic
+N*_crossover at every tested value.
+
+**Result.**
+
+| law | closed-form condition | V2's own 50 fs base skew |
+|---|---|---|
+| sqrt(log2 N) (V4) | crossover iff base_skew > 442 fs | no crossover (50 fs is 8.8x below) |
+| linear_n | crossover ALWAYS, at N* = 1 + 1/(2*sqrt2*pi*f0*base_skew) | N* = 8.5 |
+| constant | crossover NEVER, for any base_skew | no crossover |
+
+**Conclusion.** H9 is CONFIRMED, and the result is qualitatively
+different in kind from V4's: V4's sqrt(log2(N)) law has a genuine
+THRESHOLD -- a base skew value separating two regimes. Neither
+alternative law has a threshold at all. `skew_constant` never has a
+crossover, for any base skew whatsoever (the question "does a
+crossover exist" has a fixed, base-skew-independent answer: no).
+`skew_linear_n` always has one, for any nonzero base skew (the
+question has a fixed answer: yes) -- the only free parameter is
+WHERE it falls, given in closed form as N*_crossover. At V2's own
+modeled 50 fs base skew, that closed form places the crossover at
+N* = 8.5, which is consistent with, and sharper than, V5's
+qualitative observation that linear_n had "already collapsed" well
+before N=32. Combined with V4 and V8, this project's shared-trigger
+architecture's large-N behavior is now characterized by a closed
+form under all three skew-scaling laws H2/H4/H5 considered: whether
+and where a crossover exists is read off directly from the fan-out
+topology's assumed scaling law and the single-stage base skew, with
+no numeric sweep required to answer either question for a new
+operating point.
+
+**Caveats.** (1) `linear_n_crossover_n_star`'s cross-check could not
+be run at the extremes of the base-skew range tested in the
+experiment script: at base_skew=1 fs the continuous N* (376) falls
+outside the swept range (N up to 128, a computational convenience,
+not a limitation of the closed form itself), and at base_skew=10 ps
+the predicted decoherence is so severe (K**2 of order 300) that
+double-precision floating point cannot resolve the resulting
+sub-ulp differences in gain, so the numeric sweep reports no
+decrease even though one exists in exact arithmetic -- both are
+numerical range limitations of the cross-check, not disagreements
+between the two routes, and are excluded from the test suite's
+exact-match assertions accordingly. (2) Inherits V4's caveat that
+these are closed-form properties of the assumed skew-scaling laws
+themselves, not predictions about which law (or base skew) any real
+fan-out network actually follows -- see V8 for that question.

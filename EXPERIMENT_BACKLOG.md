@@ -21,9 +21,8 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
    crossover-threshold base skew.** DONE -- see `VALIDATED_KNOWLEDGE.md`
    V8.
 9. **Re-run V4's crossover analysis under the linear_n and constant
-   skew-scaling laws from V5.** V4's crossover-threshold derivation
-   assumed V2's sqrt(log2 N) law specifically. V5 found linear_n
-   collapses to zero recovery by N=32 (clearly already "crossed over"
-   well inside V4's checked range) and constant never degrades at all
-   (clearly never crosses over) -- work out each law's own closed-form
-   crossover condition, not just confirm the qualitative direction.
+   skew-scaling laws from V5.** DONE -- see `VALIDATED_KNOWLEDGE.md`
+   V9.
+
+All items proposed so far are done. New items get appended below as
+they are proposed.

@@ -133,6 +133,18 @@ below it. V4's "no crossover" result is contingent on that specific
 (optical) fan-out technology, not a generic property of any possible
 shared-trigger implementation. See `VALIDATED_KNOWLEDGE.md` V8.
 
+**V9 (confirmed):** V4's crossover threshold was specific to V2's own
+sqrt(log2 N) skew-scaling law -- what does each of H5's alternative
+laws' own crossover condition look like? Qualitatively different in
+kind, not just in number: `skew_constant` NEVER has a crossover, for
+any base skew at all (gain is linear in N with a positive slope for
+any finite K); `skew_linear_n` ALWAYS has one, for any nonzero base
+skew, at a closed-form N*_crossover = 1 + 1/(2*sqrt(2)*pi*f0*
+base_skew) -- 8.5 at V2's own 50 fs value, matching V5's qualitative
+"already collapsed by N=32" finding. Both closed forms were confirmed
+against an independent numeric sweep. See `VALIDATED_KNOWLEDGE.md`
+V9.
+
 ## Project layout
 
 - `src/thzswo/swo_element.py` -- single gated-resonator radiating
@@ -169,12 +181,18 @@ shared-trigger implementation. See `VALIDATED_KNOWLEDGE.md` V8.
   literature-grounded base-skew estimates for electrical/PCB-based
   fan-out, compared against V4's crossover threshold (no new physics,
   reuses `crossover_analysis.py`).
+- `src/thzswo/skew_law_crossover_conditions.py` -- V9's closed-form
+  crossover conditions for the `skew_linear_n` and `skew_constant`
+  laws (H5), plus a generic numeric-sweep cross-check route.
+- `src/thzswo/h9_skew_law_crossover_experiment.py` -- V9's experiment
+  script.
 - `tests/` -- regression tests for all physics modules, including
   the independent Monte Carlo phasor-sum cross-check of the
   closed-form formula, the direct/closed-form quantization
   cross-check, the analytic/numeric crossover-threshold cross-check,
-  the analytic/numeric bit-depth-threshold cross-check, and the
-  literature-estimate-vs-threshold checks for V8.
+  the analytic/numeric bit-depth-threshold cross-check, the
+  literature-estimate-vs-threshold checks for V8, and the
+  analytic/numeric skew-law-crossover cross-checks for V9.
 - Research-state files: `RESEARCH_OBJECTIVE.md`, `HYPOTHESES.md`,
   `VALIDATED_KNOWLEDGE.md`, `FAILED_EXPERIMENTS.md`,
   `METHODOLOGY.md`, `EXPERIMENT_BACKLOG.md`, `CHANGELOG.md`.
@@ -198,6 +216,8 @@ PYTHONPATH=src /usr/bin/python3 -m thzswo.h6_finite_edge_experiment
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h7_bit_depth_threshold_experiment
 /usr/bin/python3 tests/test_splitter_skew_literature_estimate.py
 PYTHONPATH=src /usr/bin/python3 -m thzswo.splitter_skew_literature_estimate
+/usr/bin/python3 tests/test_skew_law_crossover_conditions.py
+PYTHONPATH=src /usr/bin/python3 -m thzswo.h9_skew_law_crossover_experiment
 ```
 
 No external dependencies beyond `numpy`.
