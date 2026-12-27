@@ -75,3 +75,16 @@
   topology, and V2's own balanced-tree assumption in between.
 - H5 resolved. Added item 9 (re-deriving V4's crossover condition
   under each alternative scaling law) to `EXPERIMENT_BACKLOG.md`.
+
+## 2026-12-26 (continued yet again)
+
+- Built `src/thzswo/h6_finite_edge_experiment.py`, reusing
+  `array_coherence.py`'s existing `edge_s` parameter (no new physics
+  module needed), validated in `tests/test_finite_edge_sensitivity.py`
+  (5 tests, including an exact zero-jitter control).
+- V6: confirmed a realistic, non-instantaneous switch edge does not
+  materially change V1's decoherence law or V2's architecture
+  comparison, independent of trigger jitter -- a structural
+  consequence of the edge only reshaping each element's own envelope,
+  not the relative phase between elements.
+- H6 resolved.

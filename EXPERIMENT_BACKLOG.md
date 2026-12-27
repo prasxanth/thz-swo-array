@@ -13,13 +13,8 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
    model.** DONE -- see `VALIDATED_KNOWLEDGE.md` V4.
 5. **H5: Sensitivity to the shared-trigger skew-scaling assumption.**
    DONE -- see `VALIDATED_KNOWLEDGE.md` V5.
-6. **Finite-switch-speed / realistic trigger-edge model.** V1/V2 use
-   an idealized instantaneous gate edge for the main results, though
-   `element_waveform`'s `edge_s` parameter already supports a
-   raised-cosine taper (as in tva-antenna's own finite-switch-speed
-   check, V4 there). Rerun V1/V2 with a nonzero, representative edge
-   time to see whether the jitter/coherence conclusions are sensitive
-   to switch rise time, independent of trigger jitter.
+6. **H6: Finite-switch-speed / realistic trigger-edge model.** DONE
+   -- see `VALIDATED_KNOWLEDGE.md` V6.
 7. **Delay-line bit-depth threshold as a function of array size and
    max steering angle.** V3 found 8 bits already negligible relative
    to H2's shared-trigger jitter floor at N=16, up to 60 deg, and 4-6

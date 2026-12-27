@@ -30,3 +30,7 @@ numeric sweep. See `VALIDATED_KNOWLEDGE.md` V4.
 ## H5: V2's headline shared-trigger recovery-fraction numbers (94.8-99.1% across N=2-64) are sensitive to the assumed sqrt(log2 N) skew-scaling law, and alternative physically plausible fan-out topologies give materially different large-N behavior
 
 **Status: RESOLVED (confirmed).** See `VALIDATED_KNOWLEDGE.md` V5.
+
+## H6: V1's decoherence-law and V2's architecture-comparison conclusions are not materially changed by a realistic, non-instantaneous switch edge, independent of trigger timing jitter
+
+**Status: RESOLVED (confirmed).** See `VALIDATED_KNOWLEDGE.md` V6.

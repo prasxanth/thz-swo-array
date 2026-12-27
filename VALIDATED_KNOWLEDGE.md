@@ -400,3 +400,91 @@ does not model why a real fan-out network would follow one law over
 another (trace material, length-matching precision, temperature
 drift, etc.) -- that physical justification is exactly what backlog
 item 8 asks about next.
+
+## V6: a realistic, non-instantaneous switch edge does not materially
+change either V1's decoherence law or V2's architecture-comparison
+conclusion, independent of trigger timing jitter
+
+**Setup.** V1 and V2's time-domain simulation spot-checks both used
+an idealized, instantaneous gate edge. `element_waveform`'s `edge_s`
+parameter already supports a raised-cosine taper on the gate's
+closing edge -- the same mechanism tva-antenna's own V4 used to check
+finite switch speed there. Swept edge time as a fraction of the gate
+duration (0 to 1.0, tva-antenna's own V4 range) at three checks
+(`src/thzswo/h6_finite_edge_experiment.py`, `tests/test_finite_edge_sensitivity.py`):
+(1) a zero-jitter control, where every element fires in perfect sync
+regardless of its own envelope shape, so a finite edge should not
+change the ideal gain of N at all -- this is also an exact,
+deterministic check (`simulate_combined_power`'s jitter draw is
+identically zero at zero jitter, no Monte Carlo noise to average
+over); (2) an edge-time sweep at a fixed, representative jitter value
+(0.5 ps, V1's own "half gain" region, chosen as the most sensitive
+point to perturb) and array size (N=16); (3) a rerun of V2's
+independent-vs-shared architecture comparison at a representative
+nonzero edge (edge/gate = 0.25) at N=16 and N=64.
+
+**Result:**
+
+Zero-jitter control (N=16, every edge fraction gives exactly 16.0000,
+to the precision shown -- confirmed exactly, not approximately):
+
+| edge/gate | gain |
+|---|---|
+| 0.00 | 16.0000 |
+| 0.10 | 16.0000 |
+| 0.25 | 16.0000 |
+| 0.50 | 16.0000 |
+| 1.00 | 16.0000 |
+
+Edge sweep at fixed jitter = 0.5 ps, N=16:
+
+| edge/gate | gain |
+|---|---|
+| 0.00 (ideal) | 5.8247 |
+| 0.10 | 5.8502 |
+| 0.25 | 5.8106 |
+| 0.50 | 5.9769 |
+| 1.00 | 5.7999 |
+
+Architecture comparison at edge/gate = 0.25:
+
+| N | indep (ideal edge) | indep (edge=0.25) | shared (ideal edge) | shared (edge=0.25) |
+|---|---|---|---|---|
+| 16 | 0.9634 | 0.9843 | 13.2425 | 13.2236 |
+| 64 | 1.0467 | 1.0542 | 49.9069 | 49.7739 |
+
+**Conclusion.** H6 is CONFIRMED: switch rise time, independent of
+trigger jitter, does not materially change either conclusion. The
+zero-jitter control confirms this is not a coincidence of the
+particular jitter value tested but a structural property of the
+model: a finite edge reshapes each element's own envelope uniformly,
+it does not touch the relative phase between elements, so it cannot
+by itself cause decoherence. At the representative 0.5 ps jitter
+value, gain varies only from 5.80 to 5.98 across the full 0 to
+1.0 edge/gate range (a 3% spread, within Monte Carlo noise at the
+400-trial sample size used) -- no trend toward either more or less
+decoherence as the edge slows down. The architecture-comparison
+rerun confirms the same conclusion at V2's own representative
+operating points: independent triggering still recovers essentially
+nothing (0.96-1.05, same as the ideal-edge case) and shared
+triggering still recovers the large majority of ideal gain
+(13.22-49.77, within 1% of the ideal-edge values) at a realistically
+slow, non-instantaneous switch. This mirrors tva-antenna's own V4
+finding in a different physical system: coherent-combining
+conclusions driven by \emph{relative timing} between elements do not
+depend on how fast any one element's own switch happens to be, as
+long as the relevant timing reference (the jitter or skew) is what
+actually varies between elements.
+
+**Caveats.** (1) Only the gate's closing edge was modeled (a taper on
+how the burst turns off); no corresponding finite turn-on time was
+modeled, since `start_time_s` already represents the trigger-jitter
+mechanism this project studies, and an instantaneous turn-on is the
+simpler, more conservative assumption there. (2) The specific jitter
+value (0.5 ps) and array size (N=16) tested in the edge sweep were
+chosen as the most sensitive representative point, not exhaustively
+swept across every (jitter, N) combination V1/V2 checked -- a
+systematic 2-D sweep is not expected to change this qualitative
+conclusion given the zero-jitter control's structural argument, but
+was not run. (3) Inherits V1/V2's caveats on i.i.d. Gaussian jitter
+and no amplitude/geometric effects being modeled.

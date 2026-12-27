@@ -98,6 +98,17 @@ topology), with V2's own balanced-tree assumption landing in between
 lands in is now the single biggest open uncertainty in this project's
 core claim. See `VALIDATED_KNOWLEDGE.md` V5.
 
+**V6 (confirmed):** does a realistic, non-instantaneous switch edge
+change V1's decoherence law or V2's architecture-comparison
+conclusion, independent of trigger jitter? No: a zero-jitter control
+confirms this structurally (a finite edge reshapes each element's own
+envelope, not the relative phase between elements, so it cannot
+cause decoherence by itself), and a direct sweep confirms it
+numerically -- gain varies only 3% across the full edge-time range at
+a representative jitter value, and V2's architecture comparison stays
+within 1% of its ideal-edge numbers at a realistically slow switch.
+See `VALIDATED_KNOWLEDGE.md` V6.
+
 ## Project layout
 
 - `src/thzswo/swo_element.py` -- single gated-resonator radiating
@@ -122,6 +133,9 @@ core claim. See `VALIDATED_KNOWLEDGE.md` V5.
   plus linear-in-N and constant).
 - `src/thzswo/h5_skew_scaling_experiment.py` -- V5's experiment
   script.
+- `src/thzswo/h6_finite_edge_experiment.py` -- V6's experiment
+  script (reuses `array_coherence.py`'s existing `edge_s` parameter,
+  no new physics module needed).
 - `tests/` -- regression tests for all physics modules, including
   the independent Monte Carlo phasor-sum cross-check of the
   closed-form formula, the direct/closed-form quantization
@@ -144,6 +158,8 @@ PYTHONPATH=src /usr/bin/python3 -m thzswo.h3_beam_steering_experiment
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h4_crossover_experiment
 /usr/bin/python3 tests/test_skew_scaling_sensitivity.py
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h5_skew_scaling_experiment
+/usr/bin/python3 tests/test_finite_edge_sensitivity.py
+PYTHONPATH=src /usr/bin/python3 -m thzswo.h6_finite_edge_experiment
 ```
 
 No external dependencies beyond `numpy`.
