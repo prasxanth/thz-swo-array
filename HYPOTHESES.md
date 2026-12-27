@@ -38,3 +38,7 @@ numeric sweep. See `VALIDATED_KNOWLEDGE.md` V4.
 ## H7: the delay-line bit-depth threshold V3 spot-checked at one (N, steering angle) operating point follows a closed form that generalizes across array size and max steering angle
 
 **Status: RESOLVED (confirmed).** See `VALIDATED_KNOWLEDGE.md` V7.
+
+## H8: a physically plausible splitter/fan-out design -- specifically an ordinary, lossy electrical trace/PCB-based distribution network -- can exceed V4's derived crossover-threshold base skew (442 fs at 0.3 THz)
+
+**Status: RESOLVED (confirmed, via literature-grounded estimate, not a new simulation).** See `VALIDATED_KNOWLEDGE.md` V8.

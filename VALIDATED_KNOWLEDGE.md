@@ -568,3 +568,85 @@ H5 introduced (see backlog items 8-9). (3) The grid swept N up to
 bound (it is a direct algebraic solve, not a fitted or interpolated
 relation), so extrapolation beyond the swept range is expected to
 remain valid, but was not separately spot-checked.
+
+## V8: an ordinary, lossy electrical trace-based fan-out network
+plausibly exceeds V4's 442 fs crossover-threshold base skew by one to
+two orders of magnitude; the equal-length-by-design optical case
+stays well below it
+
+**Setup.** This is a literature-grounded order-of-magnitude check,
+not a new simulation -- consistent with this project's stated scope
+(no hardware, no commercial EM solver). V4 found the project's own
+modeled 50 fs single-stage base skew sits 8.8x below the 442 fs
+crossover threshold, but that 50 fs figure was always flagged as
+representative of an equal-length-by-design optical/photonic
+splitter specifically (V2's caveats), not of every possible fan-out
+technology. Backlog item 8 asked whether a *different*, physically
+ordinary splitter design -- specifically the lossy electrical
+trace/PCB-based distribution it names -- could plausibly land above
+that threshold instead.
+
+Pulled three cited figures from standard PCB signal-integrity
+references and converted each to an equivalent single-stage base
+skew via path-length / propagation-velocity (the same length/velocity
+relation V3 uses for the array's own element geometry), using FR4
+stripline's slower, more conservative propagation velocity
+(~1.4e8 m/s, ~180 ps/inch) throughout
+(`src/thzswo/splitter_skew_literature_estimate.py`,
+`tests/test_splitter_skew_literature_estimate.py`, 5 tests):
+
+1. Microchip's SerDes layout guidance: <5 mil intra-differential-pair
+   length-matching rule of thumb.
+2. Intel's DDR3 memory-interface guideline: 5 ps DQS-to-clock skew
+   budget (quoted directly as a timing figure).
+3. A representative 1.5 mm FR4 length mismatch, cited by multiple
+   signal-integrity sources as the point at which 10 Gbps performance
+   visibly degrades.
+
+**Result.**
+
+| estimate | skew | x threshold | verdict |
+|---|---|---|---|
+| PCB 5-mil differential-pair rule | 907 fs | 2.05x | EXCEEDS |
+| DDR3 DQS-to-clock skew budget | 5.0 ps | 11.3x | EXCEEDS |
+| 1.5 mm FR4 (10 Gbps degradation point) | 10.7 ps | 24.3x | EXCEEDS |
+| modeled optical fan-out (V2, for contrast) | 50 fs | 0.11x | below |
+
+Every one of the three electrical/PCB-based figures exceeds V4's
+442 fs threshold, by a factor of 2 to over 24. The project's own
+modeled optical-fan-out value is the only one that stays below it.
+
+**Conclusion.** H8 is CONFIRMED: a real, physically ordinary
+splitter-network design -- specifically electrical trace/PCB-based
+distribution, using nothing more exotic than standard SerDes/DDR
+layout practice -- plausibly exceeds V4's crossover-threshold base
+skew, often by more than an order of magnitude. V4's "no crossover
+even to N=2**40" result is therefore contingent on the specific
+fan-out technology assumed (an equal-length-by-design optical/
+photonic splitter), not a generic property of any possible
+shared-trigger implementation. Combined with V5's finding that the
+skew-scaling LAW itself (not just its base-skew magnitude) is also
+topology-dependent, this sharpens this project's central open
+engineering question from "does a crossover exist" to "which
+fan-out technology is actually used" -- an electrical implementation
+would need either a crossover-size budget analysis of its own (see
+backlog item 9) or genuinely exotic length-matching effort (sub-mil,
+sub-picosecond) to behave like the optical case this project's
+headline numbers assumed.
+
+**Caveats.** (1) This is a desk-check literature comparison against
+cited reference figures, not a measurement or a new physical
+simulation -- it establishes plausibility, not a specific real
+splitter's actual skew. (2) Only PCB/electrical-trace and (via V2/V5)
+optical/photonic fan-out were considered; other technologies named in
+the backlog item's own phrasing (e.g. coaxial or waveguide RF power
+dividers, cryogenic clock distribution) were not estimated. (3) The
+conversion uses a single, conservative (slower, stripline) FR4
+propagation velocity for all three electrical estimates; a faster
+microstrip layer would shift the converted skews down by roughly 20%,
+not enough to change any of the three verdicts. (4) Achievable PCB
+skew depends heavily on design effort -- the cited figures are
+ordinary-practice rules of thumb, not a hard floor; sufficiently
+exotic serpentine length-tuning could in principle push an electrical
+design's skew down toward or below threshold, just not under the
+standard rules cited here.

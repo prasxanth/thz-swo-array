@@ -18,14 +18,8 @@ out (to `VALIDATED_KNOWLEDGE.md` or `FAILED_EXPERIMENTS.md`) once run.
 7. **Delay-line bit-depth threshold as a function of array size and
    max steering angle.** DONE -- see `VALIDATED_KNOWLEDGE.md` V7.
 8. **Whether a real splitter-network design ever exceeds V4's
-   crossover-threshold base skew.** V4 found the modeled 50 fs base
-   skew is ~8.8x below the threshold (442 fs at 0.3 THz) at which a
-   crossover array size would appear. Backlog item 5 (alternative
-   skew-scaling assumptions) already questions the sqrt(log2 N) growth
-   law itself; this item specifically asks whether any physically
-   plausible splitter/fan-out design (e.g. lossy electrical traces at
-   very high stage counts, not the equal-length-by-design optical case
-   already flagged) could push the realized base skew above 442 fs.
+   crossover-threshold base skew.** DONE -- see `VALIDATED_KNOWLEDGE.md`
+   V8.
 9. **Re-run V4's crossover analysis under the linear_n and constant
    skew-scaling laws from V5.** V4's crossover-threshold derivation
    assumed V2's sqrt(log2 N) law specifically. V5 found linear_n

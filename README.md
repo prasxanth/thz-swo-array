@@ -121,6 +121,18 @@ across the full steering-angle range; V3's originally-checked 8-bit
 design stays sufficient only up to roughly N=64-128 at large steering
 angles. See `VALIDATED_KNOWLEDGE.md` V7.
 
+**V8 (confirmed, literature-grounded estimate, not a new simulation):**
+could a real splitter/fan-out network exceed V4's 442 fs crossover-
+threshold base skew? Yes, plausibly: three cited PCB signal-integrity
+figures (a 5-mil differential-pair length-matching rule, a 5 ps DDR3
+DQS-to-clock skew budget, and a 1.5 mm FR4 mismatch point at which
+10 Gbps performance visibly degrades), converted to an equivalent
+base skew, all exceed the threshold by 2x to over 24x -- only the
+project's own modeled, equal-length-by-design optical fan-out stays
+below it. V4's "no crossover" result is contingent on that specific
+(optical) fan-out technology, not a generic property of any possible
+shared-trigger implementation. See `VALIDATED_KNOWLEDGE.md` V8.
+
 ## Project layout
 
 - `src/thzswo/swo_element.py` -- single gated-resonator radiating
@@ -153,11 +165,16 @@ angles. See `VALIDATED_KNOWLEDGE.md` V7.
   array size and max steering angle.
 - `src/thzswo/h7_bit_depth_threshold_experiment.py` -- V7's experiment
   script.
+- `src/thzswo/splitter_skew_literature_estimate.py` -- V8's
+  literature-grounded base-skew estimates for electrical/PCB-based
+  fan-out, compared against V4's crossover threshold (no new physics,
+  reuses `crossover_analysis.py`).
 - `tests/` -- regression tests for all physics modules, including
   the independent Monte Carlo phasor-sum cross-check of the
   closed-form formula, the direct/closed-form quantization
   cross-check, the analytic/numeric crossover-threshold cross-check,
-  and the analytic/numeric bit-depth-threshold cross-check.
+  the analytic/numeric bit-depth-threshold cross-check, and the
+  literature-estimate-vs-threshold checks for V8.
 - Research-state files: `RESEARCH_OBJECTIVE.md`, `HYPOTHESES.md`,
   `VALIDATED_KNOWLEDGE.md`, `FAILED_EXPERIMENTS.md`,
   `METHODOLOGY.md`, `EXPERIMENT_BACKLOG.md`, `CHANGELOG.md`.
@@ -179,6 +196,8 @@ PYTHONPATH=src /usr/bin/python3 -m thzswo.h5_skew_scaling_experiment
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h6_finite_edge_experiment
 /usr/bin/python3 tests/test_bit_depth_threshold.py
 PYTHONPATH=src /usr/bin/python3 -m thzswo.h7_bit_depth_threshold_experiment
+/usr/bin/python3 tests/test_splitter_skew_literature_estimate.py
+PYTHONPATH=src /usr/bin/python3 -m thzswo.splitter_skew_literature_estimate
 ```
 
 No external dependencies beyond `numpy`.

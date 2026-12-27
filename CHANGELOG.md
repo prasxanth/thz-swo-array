@@ -102,3 +102,17 @@
   own point exactly (6 bits), and shows the threshold grows about 1
   bit per octave of N and 2-4 bits across the full steering range.
 - H7 resolved. Backlog item 7 done.
+- Built `src/thzswo/splitter_skew_literature_estimate.py` (literature-
+  grounded base-skew estimates for electrical/PCB-based fan-out
+  networks, compared against V4's crossover threshold; no new
+  physics, reuses `crossover_analysis.py`) and
+  `tests/test_splitter_skew_literature_estimate.py` (5 tests).
+- V8: confirmed, via cited PCB signal-integrity reference figures
+  (SerDes 5-mil length-matching rule, DDR3 DQS-to-clock skew budget,
+  a representative 10 Gbps degradation point), that an ordinary
+  electrical/PCB-based fan-out network plausibly exceeds V4's 442 fs
+  crossover threshold by 2x to over 24x -- unlike the project's own
+  modeled, equal-length-by-design optical fan-out, which stays below
+  it. This is a desk-check literature comparison, not a new
+  simulation, consistent with the project's stated no-hardware scope.
+- H8 resolved. Backlog item 8 done.
